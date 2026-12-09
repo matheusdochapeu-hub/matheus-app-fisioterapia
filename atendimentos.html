@@ -13593,6 +13593,8 @@ function renderCnpjImpostosView(snap, wageRec, hidden){
   '</div>';
 
   // Card 2: ISS Municipal (2%) + CBS (4,48%) + IBS (0,04%) — Consolidado vs Previsto
+  var sobraFatReal = cnpjRound2(t.totalRecebidoSelecionado - t.totalImpostosGeral);
+  var sobraFatPrev = cnpjRound2(t.totalPrevistoSelecionado - t.totalImpostosGeralPrevisto);
   var taxesSummaryHtml = '<div class="card">' +
     '<div class="cnpj-section-head">' +
       '<div class="cnpj-section-title"><span>&#128209;</span><span>2 &amp; 3. ISS Ribeirão Preto + CBS &amp; IBS</span></div>' +
@@ -13610,11 +13612,12 @@ function renderCnpjImpostosView(snap, wageRec, hidden){
         '<tr><td>IBS (0,04% pós-ISS)</td><td style="color:var(--danger);">' + cnpjMoney(t.totalIbs, hidden) + '</td><td>' + cnpjMoney(t.totalIbsPrevisto, hidden) + '</td></tr>' +
         '<tr class="total-row"><td>Subtotal Tributos s/ Notas</td><td>' + cnpjMoney(t.totalImpostosNotas, hidden) + '</td><td>' + cnpjMoney(t.totalImpostosNotasPrevisto, hidden) + '</td></tr>' +
         '<tr class="total-row"><td>Total Geral (+ INSS 11%)</td><td>' + cnpjMoney(t.totalImpostosGeral, hidden) + '</td><td>' + cnpjMoney(t.totalImpostosGeralPrevisto, hidden) + '</td></tr>' +
+        '<tr class="total-row" style="background:var(--success-soft2);"><td style="color:var(--success-ink);padding-left:6px;border-radius:6px 0 0 6px;">Sobra do Faturamento (pós-Impostos)</td><td style="color:' + (sobraFatReal >= 0 ? 'var(--success-ink)' : 'var(--danger)') + ';">' + cnpjMoney(sobraFatReal, hidden) + '</td><td style="color:' + (sobraFatPrev >= 0 ? 'var(--success-ink)' : 'var(--danger)') + ';padding-right:6px;border-radius:0 6px 6px 0;">' + cnpjMoney(sobraFatPrev, hidden) + '</td></tr>' +
       '</tbody>' +
     '</table>' +
     '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">' +
-      '<button type="button" class="btn small ' + (snap.issPago ? 'primary' : 'ghost') + '" style="flex:1;' + (snap.issPago ? 'background:var(--success);' : '') + '" onclick="toggleCnpjTaxGuidePaid(\'iss\')">' + (snap.issPago ? '&#10003; ISS Pago' : '&#9744; Marcar ISS pago') + '</button>' +
-      '<button type="button" class="btn small ' + (snap.cbsIbsPago ? 'primary' : 'ghost') + '" style="flex:1;' + (snap.cbsIbsPago ? 'background:var(--success);' : '') + '" onclick="toggleCnpjTaxGuidePaid(\'cbsIbs\')">' + (snap.cbsIbsPago ? '&#10003; CBS/IBS Pago' : '&#9744; Marcar CBS/IBS pago') + '</button>' +
+      '<button type="button" class="btn small ' + (snap.issPago ? 'primary' : 'ghost') + '" style="flex:1;' + (snap.issPago ? 'background:var(--success);' : '') + '" onclick="toggleCnpjTaxGuidePaid(\'iss\')" title="Registra a quitação da guia de ISS no mês, atualizando o Relatório e o total já pago">' + (snap.issPago ? '&#10003; ISS Pago' : '&#9744; Marcar ISS pago') + '</button>' +
+      '<button type="button" class="btn small ' + (snap.cbsIbsPago ? 'primary' : 'ghost') + '" style="flex:1;' + (snap.cbsIbsPago ? 'background:var(--success);' : '') + '" onclick="toggleCnpjTaxGuidePaid(\'cbsIbs\')" title="Registra a quitação das guias de CBS/IBS no mês, atualizando o Relatório e o total já pago">' + (snap.cbsIbsPago ? '&#10003; CBS/IBS Pago' : '&#9744; Marcar CBS/IBS pago') + '</button>' +
     '</div>' +
   '</div>';
 

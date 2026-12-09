@@ -1474,6 +1474,14 @@
     color: var(--ink);
     margin-top: 2px;
   }
+  .cnpj-mini-stat .m-p {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--accent-ink);
+    margin-top: 2px;
+    line-height: 1.25;
+  }
   .cnpj-mini-stat.net {
     background: var(--success-soft);
     border-color: var(--success-line);
@@ -13636,9 +13644,10 @@ function renderCnpjImpostosView(snap, wageRec, hidden){
       if(p.sessoesPagas > 0) sessMeta.push(p.sessoesPagas + (p.sessoesPagas === 1 ? ' paga' : ' pagas'));
       if(p.sessoesPendentes > 0) sessMeta.push(p.sessoesPendentes + ' a receber');
       if(p.sessoesAgendadas > 0) sessMeta.push(p.sessoesAgendadas + ' agend.');
-      var prevLine = p.valorPrevisto > p.valorPago
-        ? '<div style="font-size:10.5px;color:var(--accent-ink);margin-top:4px;">Previsto no mês: <b>' + cnpjMoney(p.valorPrevisto, hidden) + '</b> (ISS ' + cnpjMoney(p.taxesPrevisto.iss, hidden) + ' · CBS ' + cnpjMoney(p.taxesPrevisto.cbs, hidden) + ' · IBS ' + cnpjMoney(p.taxesPrevisto.ibs, hidden) + ')</div>'
-        : '';
+      var hasPrev = p.valorPrevisto > p.valorPago;
+      function miniPrev(val){
+        return hasPrev ? '<div class="m-p">Prev: ' + cnpjMoney(val, hidden) + '</div>' : '';
+      }
 
       return '<div class="cnpj-patient-card' + (p.includedInTax ? '' : ' excluded') + '">' +
         '<div class="cnpj-patient-head">' +
@@ -13646,22 +13655,24 @@ function renderCnpjImpostosView(snap, wageRec, hidden){
           '<div style="flex:1;min-width:0;">' +
             '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">' +
               '<div style="font-weight:700;font-size:13.5px;color:var(--ink);min-width:0;">' + escapeHtml(p.displayName) + (p.includedInTax ? '' : ' <span class="badge pendente" style="font-size:9.5px;margin-left:4px;">Fora do imposto</span>') + '</div>' +
-              '<div style="font-family:\'IBM Plex Mono\',monospace;font-weight:700;font-size:13.5px;color:var(--primary-deep);white-space:nowrap;">' + cnpjMoney(p.valorPago, hidden) + '</div>' +
+              '<div style="text-align:right;flex-shrink:0;">' +
+                '<div style="font-family:\'IBM Plex Mono\',monospace;font-weight:700;font-size:13.5px;color:var(--primary-deep);white-space:nowrap;">' + cnpjMoney(p.valorPago, hidden) + '</div>' +
+                (hasPrev ? '<div style="font-family:\'IBM Plex Mono\',monospace;font-size:10.5px;font-weight:600;color:var(--accent-ink);white-space:nowrap;">Prev: ' + cnpjMoney(p.valorPrevisto, hidden) + '</div>' : '') +
+              '</div>' +
             '</div>' +
             '<div style="font-size:11px;color:var(--ink-soft);margin-top:2px;">' +
               escapeHtml(sessMeta.join(' · ') || 'Sem sessões pagas') +
               (p.receitaSaudeLaunched ? ' · <span style="color:var(--success-ink);font-weight:700;">&#10003; Receita Saúde</span>' : '') +
             '</div>' +
-            prevLine +
           '</div>' +
         '</div>' +
         '<div class="cnpj-patient-grid">' +
-          '<div class="cnpj-mini-stat"><div class="m-l">ISS (2%)</div><div class="m-v">' + cnpjMoney(p.taxes.iss, hidden) + '</div></div>' +
-          '<div class="cnpj-mini-stat"><div class="m-l">Base pós-ISS</div><div class="m-v">' + cnpjMoney(p.taxes.basePosIss, hidden) + '</div></div>' +
-          '<div class="cnpj-mini-stat"><div class="m-l">CBS (4,48%)</div><div class="m-v">' + cnpjMoney(p.taxes.cbs, hidden) + '</div></div>' +
-          '<div class="cnpj-mini-stat"><div class="m-l">IBS (0,04%)</div><div class="m-v">' + cnpjMoney(p.taxes.ibs, hidden) + '</div></div>' +
-          '<div class="cnpj-mini-stat tax"><div class="m-l">Impostos Nota</div><div class="m-v">' + cnpjMoney(p.taxes.totalImpostos, hidden) + '</div></div>' +
-          '<div class="cnpj-mini-stat net"><div class="m-l">Líquido Nota</div><div class="m-v">' + cnpjMoney(p.taxes.liquido, hidden) + '</div></div>' +
+          '<div class="cnpj-mini-stat"><div class="m-l">ISS (2%)</div><div class="m-v">' + cnpjMoney(p.taxes.iss, hidden) + '</div>' + miniPrev(p.taxesPrevisto.iss) + '</div>' +
+          '<div class="cnpj-mini-stat"><div class="m-l">Base pós-ISS</div><div class="m-v">' + cnpjMoney(p.taxes.basePosIss, hidden) + '</div>' + miniPrev(p.taxesPrevisto.basePosIss) + '</div>' +
+          '<div class="cnpj-mini-stat"><div class="m-l">CBS (4,48%)</div><div class="m-v">' + cnpjMoney(p.taxes.cbs, hidden) + '</div>' + miniPrev(p.taxesPrevisto.cbs) + '</div>' +
+          '<div class="cnpj-mini-stat"><div class="m-l">IBS (0,04%)</div><div class="m-v">' + cnpjMoney(p.taxes.ibs, hidden) + '</div>' + miniPrev(p.taxesPrevisto.ibs) + '</div>' +
+          '<div class="cnpj-mini-stat tax"><div class="m-l">Impostos Nota</div><div class="m-v">' + cnpjMoney(p.taxes.totalImpostos, hidden) + '</div>' + miniPrev(p.taxesPrevisto.totalImpostos) + '</div>' +
+          '<div class="cnpj-mini-stat net"><div class="m-l">Líquido Nota</div><div class="m-v">Real: ' + cnpjMoney(p.taxes.liquido, hidden) + '</div>' + (hasPrev ? '<div class="m-p" style="color:var(--success-ink);">Prev: ' + cnpjMoney(p.taxesPrevisto.liquido, hidden) + '</div>' : '') + '</div>' +
         '</div>' +
       '</div>';
     }).join('');
@@ -13669,7 +13680,10 @@ function renderCnpjImpostosView(snap, wageRec, hidden){
 
   var subtotalFinalHtml = '<div class="cnpj-subtotal-box">' +
     '<div style="font-family:\'Fraunces\',serif;font-weight:700;font-size:14px;color:var(--primary-deep);margin-bottom:6px;">Total Final · ' + escapeHtml(taxLabel) + '</div>' +
-    '<div class="cnpj-subtotal-line"><span>Total Recebido (todos os pacientes de ' + escapeHtml(compLabel) + ')</span><span class="v">' + cnpjMoney(t.totalRecebidoGeral, hidden) + '</span></div>' +
+    '<div class="cnpj-subtotal-line"><span>Total Recebido (Real · ' + escapeHtml(compLabel) + ')</span><span class="v">' + cnpjMoney(t.totalRecebidoGeral, hidden) + '</span></div>' +
+    (t.totalPrevistoGeral > t.totalRecebidoGeral
+      ? '<div class="cnpj-subtotal-line" style="color:var(--accent-ink);"><span>Total Previsto (' + escapeHtml(compLabel) + ')</span><span class="v">' + cnpjMoney(t.totalPrevistoGeral, hidden) + '</span></div>'
+      : '') +
     (snap.counts.excludedPatients > 0
       ? '<div class="cnpj-subtotal-line" style="color:var(--accent-ink);"><span>Base Tributada (' + snap.counts.selectedPatients + ' de ' + snap.counts.totalPacientes + ' selecionados)</span><span class="v">' + cnpjMoney(t.totalRecebidoSelecionado, hidden) + '</span></div>'
       : '') +
@@ -13677,8 +13691,11 @@ function renderCnpjImpostosView(snap, wageRec, hidden){
     '<div class="cnpj-subtotal-line"><span>(&minus;) CBS (4,48% pós-ISS)</span><span class="v" style="color:var(--danger);">&minus; ' + cnpjMoney(t.totalCbs, hidden) + '</span></div>' +
     '<div class="cnpj-subtotal-line"><span>(&minus;) IBS (0,04% pós-ISS)</span><span class="v" style="color:var(--danger);">&minus; ' + cnpjMoney(t.totalIbs, hidden) + '</span></div>' +
     '<div class="cnpj-subtotal-line"><span>(&minus;) INSS Contribuinte Individual (11%)</span><span class="v" style="color:var(--danger);">&minus; ' + cnpjMoney(snap.inss.valor, hidden) + '</span></div>' +
-    '<div class="cnpj-subtotal-line strong"><span>Total Geral de Impostos a Pagar</span><span class="v" style="color:var(--danger);">' + cnpjMoney(t.totalImpostosGeral, hidden) + '</span></div>' +
-    '<div class="cnpj-subtotal-line strong"><span>Valor Final com Desconto de Impostos</span><span class="v" style="color:var(--success-ink);">' + cnpjMoney(t.liquidoAposImpostos, hidden) + '</span></div>' +
+    '<div class="cnpj-subtotal-line strong"><span>Total Geral de Impostos (Real)</span><span class="v" style="color:var(--danger);">' + cnpjMoney(t.totalImpostosGeral, hidden) + '</span></div>' +
+    '<div class="cnpj-subtotal-line strong"><span>Líquido Final após Impostos (Real)</span><span class="v" style="color:' + (t.liquidoAposImpostos >= 0 ? 'var(--success-ink)' : 'var(--danger)') + ';">' + cnpjMoney(t.liquidoAposImpostos, hidden) + '</span></div>' +
+    (t.totalPrevistoGeral > t.totalRecebidoGeral
+      ? '<div class="cnpj-subtotal-line strong" style="color:var(--accent-ink);"><span>Líquido Final Previsto após Impostos (Imp. Prev.: ' + cnpjMoney(t.totalImpostosGeralPrevisto, hidden) + ')</span><span class="v" style="color:' + (t.liquidoPrevistoAposImpostos >= 0 ? 'var(--success-ink)' : 'var(--danger)') + ';">' + cnpjMoney(t.liquidoPrevistoAposImpostos, hidden) + '</span></div>'
+      : '') +
   '</div>';
 
   var patientsSectionHtml = '<div class="card">' +

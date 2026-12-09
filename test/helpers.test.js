@@ -1849,4 +1849,17 @@ describe('CNPJ Técnico — Impostos 2027+, Receita Saúde, Contas e Relatório 
     assert.ok(html.includes('Sobra Real da Scarlet'), 'bloco separado Sobra Real da Scarlet presente em Contas & Sobra');
     assert.ok(html.includes('Sobra Prevista da Scarlet'), 'bloco separado Sobra Prevista da Scarlet presente em Contas & Sobra');
   });
+
+  test('Receita Saúde identifica a data do último recebimento referente ao mês de atendimento (mesmo se pago no mês seguinte)', () => {
+    const sb = loadCnpjSandbox();
+    const pats = [{ id: 'p1', nome: 'Paciente Exemplo' }];
+    const ents = [
+      { id: 'e1', nome: 'Paciente Exemplo', data: '2026-12-05', valor: 100, status: 'Pago', paymentDate: '2026-12-20' },
+      { id: 'e2', nome: 'Paciente Exemplo', data: '2026-12-18', valor: 100, status: 'Pago', paymentDate: '2027-01-10' }
+    ];
+    const snap = sb.buildCnpjMonthSnapshot(2027, 0, ents, [], pats, null, 1744.00);
+    assert.equal(snap.patients.length, 1);
+    assert.equal(snap.patients[0].ultimoRecebimento, '2027-01-10');
+    assert.ok(html.includes('Último recebimento:'), 'UI do Receita Saúde exibe a data do último recebimento');
+  });
 });

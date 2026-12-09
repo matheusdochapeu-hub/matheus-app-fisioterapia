@@ -12712,10 +12712,20 @@ function buildCnpjMonthSnapshot(taxYear, taxMonth, allEntries, allSchedules, all
         sessoesAgendadas: 0,
         valorPago: 0,
         valorPendente: 0,
-        valorAgendado: 0
+        valorAgendado: 0,
+        ultimoRecebimento: ''
       };
     }
     return groups[key];
+  }
+
+  function normPayIso(raw){
+    if(!raw) return '';
+    var s = String(raw).trim().split('T')[0];
+    if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    var m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if(m) return m[3] + '-' + m[2] + '-' + m[1];
+    return '';
   }
 
   // 1) Atendimentos realizados no mês base (competência)
@@ -12732,6 +12742,10 @@ function buildCnpjMonthSnapshot(taxYear, taxMonth, allEntries, allSchedules, all
     if(e.status === 'Pago'){
       grp.sessoesPagas += 1;
       grp.valorPago = cnpjRound2(grp.valorPago + val);
+      var payIso = normPayIso(e.paymentDate);
+      if(payIso && (!grp.ultimoRecebimento || payIso > grp.ultimoRecebimento)){
+        grp.ultimoRecebimento = payIso;
+      }
     } else {
       grp.sessoesPendentes += 1;
       grp.valorPendente = cnpjRound2(grp.valorPendente + val);
@@ -12781,6 +12795,7 @@ function buildCnpjMonthSnapshot(taxYear, taxMonth, allEntries, allSchedules, all
       valorPendente: g.valorPendente,
       valorAgendado: g.valorAgendado,
       valorPrevisto: valorPrevisto,
+      ultimoRecebimento: g.ultimoRecebimento || '',
       includedInTax: included,
       receitaSaudeLaunched: rsLaunched,
       receitaSaudeLaunchedAt: rsLaunchedAt,
@@ -13750,6 +13765,11 @@ function renderCnpjReceitaSaudeView(snap, hidden){
         var cpfBadge = p.documento
           ? '<button type="button" class="btn small ghost" style="padding:2px 7px;font-size:10.5px;margin-top:4px;" onclick="event.stopPropagation(); copyCnpjPatientCpf(\'' + escapeHtml(p.documento) + '\')">&#128203; CPF/Doc: ' + escapeHtml(p.documento) + '</button>'
           : '<div style="font-size:10.5px;color:var(--ink-soft);margin-top:2px;">CPF não cadastrado na ficha</div>';
+        var lastPayHtml = p.ultimoRecebimento
+          ? '<div style="font-size:11.5px;color:var(--primary-deep);font-weight:700;margin-top:3px;">&#128197; Último recebimento: ' + formatDateBR(p.ultimoRecebimento) + '</div>'
+          : (p.sessoesPagas > 0
+              ? '<div style="font-size:11px;color:var(--ink-soft);margin-top:3px;">&#128197; Último recebimento: data não informada</div>'
+              : '<div style="font-size:11px;color:var(--ink-soft);margin-top:3px;">&#128197; Último recebimento: aguardando pagamento</div>');
         return '<label class="cnpj-rs-row' + (p.receitaSaudeLaunched ? ' launched' : '') + '">' +
           '<input type="checkbox" class="cnpj-chk green" ' + (p.receitaSaudeLaunched ? 'checked' : '') + ' onchange="toggleCnpjReceitaSaude(\'' + encKey + '\')">' +
           '<div style="flex:1;min-width:0;">' +
@@ -13759,6 +13779,7 @@ function renderCnpjReceitaSaudeView(snap, hidden){
               (p.sessoesPagas > 0 ? p.sessoesPagas + (p.sessoesPagas === 1 ? ' sessão paga' : ' sessões pagas') : 'Sem pagamento consolidado') +
               (p.receitaSaudeLaunched && p.receitaSaudeLaunchedAt ? ' · <b style="color:var(--success-ink);">Lançado em ' + formatDateBR(p.receitaSaudeLaunchedAt) + '</b>' : '') +
             '</div>' +
+            lastPayHtml +
             cpfBadge +
           '</div>' +
           '<div style="text-align:right;flex-shrink:0;">' +

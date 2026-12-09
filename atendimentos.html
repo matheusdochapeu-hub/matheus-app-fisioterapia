@@ -1579,6 +1579,38 @@
     background: linear-gradient(155deg, #fff, var(--danger-soft));
     border-color: var(--danger-line);
   }
+  .cnpj-waterfall-card.forecast {
+    background: linear-gradient(155deg, #fff, var(--accent-soft2));
+    border-color: var(--accent-line);
+  }
+  .cnpj-block-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .4px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin: 2px 0 8px;
+  }
+  .cnpj-block-label.real {
+    background: var(--success-soft);
+    color: var(--success-ink);
+    border: 1px solid var(--success-line);
+  }
+  .cnpj-block-label.forecast {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    border: 1px solid var(--accent-line);
+  }
+  .cnpj-kpi-section {
+    margin-bottom: 12px;
+  }
+  .cnpj-kpi-section .cnpj-kpi-grid {
+    margin-bottom: 0;
+  }
   .cnpj-wage-row {
     display: flex;
     align-items: center;
@@ -13471,29 +13503,60 @@ function renderCnpjImpostosView(snap, wageRec, hidden){
   var taxLabel = cnpjMonthNameCap(snap.taxYear, snap.taxMonth);
   var due = snap.inss.dueDate;
 
-  // KPIs principais
-  var kpisHtml = '<div class="cnpj-kpi-grid">' +
-    '<div class="cnpj-kpi green">' +
-      '<div class="k-lbl">&#10003; Recebido (' + escapeHtml(compLabel) + ')</div>' +
-      '<div class="k-val">' + cnpjMoney(t.totalRecebidoGeral, hidden) + '</div>' +
-      '<div class="k-sub">' + (t.totalPrevistoGeral > t.totalRecebidoGeral ? 'Previsto: ' + cnpjMoney(t.totalPrevistoGeral, hidden) : snap.counts.paidPatients + ' paciente(s) pago(s)') + '</div>' +
-    '</div>' +
-    '<div class="cnpj-kpi danger">' +
-      '<div class="k-lbl">&#127963;&#65039; Total de Impostos</div>' +
-      '<div class="k-val">' + cnpjMoney(t.totalImpostosGeral, hidden) + '</div>' +
-      '<div class="k-sub">INSS + ISS + CBS + IBS' + (t.totalImpostosGeralPrevisto > t.totalImpostosGeral ? ' · Prev: ' + cnpjMoney(t.totalImpostosGeralPrevisto, hidden) : '') + '</div>' +
-    '</div>' +
-    '<div class="cnpj-kpi">' +
-      '<div class="k-lbl">&#128176; Líquido pós-Impostos</div>' +
-      '<div class="k-val">' + cnpjMoney(t.liquidoAposImpostos, hidden) + '</div>' +
-      '<div class="k-sub">' + snap.counts.selectedPatients + ' de ' + snap.counts.totalPacientes + ' paciente(s) no imposto</div>' +
-    '</div>' +
-    '<div class="cnpj-kpi ' + (t.sobraFinal >= 0 ? 'amber' : 'danger') + '" onclick="switchCnpjSubTab(\'contas\')" style="cursor:pointer;" title="Ver Contas & Sobra da Scarlet">' +
-      '<div class="k-lbl">&#128184; Sobra Final &rsaquo;</div>' +
-      '<div class="k-val">' + cnpjMoney(t.sobraFinal, hidden) + '</div>' +
-      '<div class="k-sub">Após impostos + contas (' + cnpjMoney(t.totalDespesas, hidden) + ')</div>' +
+  // KPIs principais separados: Real (Pago) vs Previsto (Realizado + Agendado)
+  var kpisRealHtml = '<div class="cnpj-kpi-section">' +
+    '<div class="cnpj-block-label real">&#10003; Real (Efetivamente Pago &middot; ' + escapeHtml(compLabel) + ')</div>' +
+    '<div class="cnpj-kpi-grid">' +
+      '<div class="cnpj-kpi green">' +
+        '<div class="k-lbl">&#10003; Recebido (Pago)</div>' +
+        '<div class="k-val">' + cnpjMoney(t.totalRecebidoGeral, hidden) + '</div>' +
+        '<div class="k-sub">' + snap.counts.paidPatients + ' paciente(s) pago(s)</div>' +
+      '</div>' +
+      '<div class="cnpj-kpi danger">' +
+        '<div class="k-lbl">&#127963;&#65039; Impostos (Real)</div>' +
+        '<div class="k-val">' + cnpjMoney(t.totalImpostosGeral, hidden) + '</div>' +
+        '<div class="k-sub">INSS + ISS + CBS + IBS</div>' +
+      '</div>' +
+      '<div class="cnpj-kpi">' +
+        '<div class="k-lbl">&#128176; Líquido pós-Impostos</div>' +
+        '<div class="k-val">' + cnpjMoney(t.liquidoAposImpostos, hidden) + '</div>' +
+        '<div class="k-sub">' + snap.counts.selectedPatients + ' de ' + snap.counts.totalPacientes + ' paciente(s) no imposto</div>' +
+      '</div>' +
+      '<div class="cnpj-kpi ' + (t.sobraFinal >= 0 ? 'green' : 'danger') + '" onclick="switchCnpjSubTab(\'contas\')" style="cursor:pointer;" title="Ver Contas & Sobra da Scarlet">' +
+        '<div class="k-lbl">&#128184; Sobra Final (Real) &rsaquo;</div>' +
+        '<div class="k-val">' + cnpjMoney(t.sobraFinal, hidden) + '</div>' +
+        '<div class="k-sub">Após impostos + contas (' + cnpjMoney(t.totalDespesas, hidden) + ')</div>' +
+      '</div>' +
     '</div>' +
   '</div>';
+
+  var kpisPrevistoHtml = '<div class="cnpj-kpi-section">' +
+    '<div class="cnpj-block-label forecast">&#128200; Previsto (Realizado + Agendado &middot; ' + escapeHtml(compLabel) + ')</div>' +
+    '<div class="cnpj-kpi-grid">' +
+      '<div class="cnpj-kpi amber">' +
+        '<div class="k-lbl">&#128200; Faturamento Previsto</div>' +
+        '<div class="k-val">' + cnpjMoney(t.totalPrevistoGeral, hidden) + '</div>' +
+        '<div class="k-sub">Pago + a receber + agendado</div>' +
+      '</div>' +
+      '<div class="cnpj-kpi danger">' +
+        '<div class="k-lbl">&#127963;&#65039; Impostos Previstos</div>' +
+        '<div class="k-val">' + cnpjMoney(t.totalImpostosGeralPrevisto, hidden) + '</div>' +
+        '<div class="k-sub">INSS + ISS + CBS + IBS prev.</div>' +
+      '</div>' +
+      '<div class="cnpj-kpi amber">' +
+        '<div class="k-lbl">&#128176; Líquido Previsto</div>' +
+        '<div class="k-val">' + cnpjMoney(t.liquidoPrevistoAposImpostos, hidden) + '</div>' +
+        '<div class="k-sub">Previsto menos impostos</div>' +
+      '</div>' +
+      '<div class="cnpj-kpi ' + (t.sobraPrevistaFinal >= 0 ? 'amber' : 'danger') + '" onclick="switchCnpjSubTab(\'contas\')" style="cursor:pointer;" title="Ver Contas & Sobra Prevista">' +
+        '<div class="k-lbl">&#128184; Sobra Prevista &rsaquo;</div>' +
+        '<div class="k-val">' + cnpjMoney(t.sobraPrevistaFinal, hidden) + '</div>' +
+        '<div class="k-sub">Após impostos prev. + contas</div>' +
+      '</div>' +
+    '</div>' +
+  '</div>';
+
+  var kpisHtml = kpisRealHtml + kpisPrevistoHtml;
 
   // Card 1: INSS Contribuinte Individual (11%)
   var inssPaidClass = snap.inss.pago ? ' paid' : '';
@@ -13695,26 +13758,45 @@ function renderCnpjContasSobraView(snap, hidden){
   var t = snap.totals;
   var compLabel = cnpjMonthNameCap(snap.compYear, snap.compMonth);
   var taxLabel = cnpjMonthNameCap(snap.taxYear, snap.taxMonth);
-  var neg = t.sobraFinal < 0;
+  var negReal = t.sobraFinal < 0;
+  var negPrev = t.sobraPrevistaFinal < 0;
+  var totalObrigPrev = cnpjRound2(t.totalImpostosGeralPrevisto + t.totalDespesas);
 
-  var waterfallHtml = '<div class="cnpj-waterfall-card' + (neg ? ' negative' : '') + '">' +
-    '<div style="font-family:\'Fraunces\',serif;font-weight:700;font-size:15px;color:var(--primary-deep);margin-bottom:8px;">&#128176; Quanto sobra para a Scarlet · ' + escapeHtml(taxLabel) + '</div>' +
+  var waterfallRealHtml = '<div class="cnpj-waterfall-card' + (negReal ? ' negative' : '') + '">' +
+    '<div class="cnpj-block-label real" style="margin-top:0;">&#10003; Real (Efetivamente Pago)</div>' +
+    '<div style="font-family:\'Fraunces\',serif;font-weight:700;font-size:15px;color:var(--primary-deep);margin-bottom:8px;">&#128176; Sobra Real da Scarlet &middot; ' + escapeHtml(taxLabel) + '</div>' +
     '<div class="cnpj-subtotal-line"><span>Faturamento Recebido (' + escapeHtml(compLabel) + ')</span><span class="v">' + cnpjMoney(t.totalRecebidoGeral, hidden) + '</span></div>' +
-    '<div class="cnpj-subtotal-line"><span>(&minus;) Impostos do Mês (INSS + ISS + CBS + IBS)</span><span class="v" style="color:var(--danger);">&minus; ' + cnpjMoney(t.totalImpostosGeral, hidden) + '</span></div>' +
-    '<div class="cnpj-subtotal-line"><span>(=) Saldo após Impostos</span><span class="v">' + cnpjMoney(t.liquidoAposImpostos, hidden) + '</span></div>' +
+    '<div class="cnpj-subtotal-line"><span>(&minus;) Impostos Reais (INSS + ISS + CBS + IBS)</span><span class="v" style="color:var(--danger);">&minus; ' + cnpjMoney(t.totalImpostosGeral, hidden) + '</span></div>' +
+    '<div class="cnpj-subtotal-line"><span>(=) Saldo após Impostos (Real)</span><span class="v">' + cnpjMoney(t.liquidoAposImpostos, hidden) + '</span></div>' +
     '<div class="cnpj-subtotal-line"><span>(&minus;) Contas Fixas &amp; Outros Gastos</span><span class="v" style="color:var(--danger);">&minus; ' + cnpjMoney(t.totalDespesas, hidden) + '</span></div>' +
     '<div class="cnpj-subtotal-line strong" style="font-size:15px;">' +
-      '<span>(=) Sobra Líquida Final</span>' +
-      '<span class="v" style="font-size:17px;color:' + (neg ? 'var(--danger)' : 'var(--success-ink)') + ';">' + cnpjMoney(t.sobraFinal, hidden) + '</span>' +
+      '<span>(=) Sobra Líquida Final (Real)</span>' +
+      '<span class="v" style="font-size:17px;color:' + (negReal ? 'var(--danger)' : 'var(--success-ink)') + ';">' + cnpjMoney(t.sobraFinal, hidden) + '</span>' +
     '</div>' +
     '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line-strong);font-size:11px;color:var(--ink-soft);">' +
       '<span>Já pago (impostos + contas): <b style="color:var(--success-ink);">' + cnpjMoney(t.totalJaPago, hidden) + '</b></span>' +
-      '<span>Falta pagar: <b style="color:var(--accent-ink);">' + cnpjMoney(t.totalFaltaPagar, hidden) + '</b></span>' +
+      '<span>Falta pagar (real): <b style="color:var(--accent-ink);">' + cnpjMoney(t.totalFaltaPagar, hidden) + '</b></span>' +
     '</div>' +
-    (t.totalPrevistoGeral > t.totalRecebidoGeral
-      ? '<div style="font-size:11px;color:var(--ink-soft);margin-top:4px;">Sobra prevista (se receber 100% de ' + escapeHtml(compLabel) + '): <b>' + cnpjMoney(t.sobraPrevistaFinal, hidden) + '</b></div>'
-      : '') +
   '</div>';
+
+  var waterfallPrevHtml = '<div class="cnpj-waterfall-card ' + (negPrev ? 'negative' : 'forecast') + '">' +
+    '<div class="cnpj-block-label forecast" style="margin-top:0;">&#128200; Previsto (Realizado + Agendado)</div>' +
+    '<div style="font-family:\'Fraunces\',serif;font-weight:700;font-size:15px;color:var(--primary-deep);margin-bottom:8px;">&#128200; Sobra Prevista da Scarlet &middot; ' + escapeHtml(taxLabel) + '</div>' +
+    '<div class="cnpj-subtotal-line"><span>Faturamento Previsto (' + escapeHtml(compLabel) + ')</span><span class="v">' + cnpjMoney(t.totalPrevistoGeral, hidden) + '</span></div>' +
+    '<div class="cnpj-subtotal-line"><span>(&minus;) Impostos Previstos (INSS + ISS + CBS + IBS)</span><span class="v" style="color:var(--danger);">&minus; ' + cnpjMoney(t.totalImpostosGeralPrevisto, hidden) + '</span></div>' +
+    '<div class="cnpj-subtotal-line"><span>(=) Saldo Previsto após Impostos</span><span class="v">' + cnpjMoney(t.liquidoPrevistoAposImpostos, hidden) + '</span></div>' +
+    '<div class="cnpj-subtotal-line"><span>(&minus;) Contas Fixas &amp; Outros Gastos</span><span class="v" style="color:var(--danger);">&minus; ' + cnpjMoney(t.totalDespesas, hidden) + '</span></div>' +
+    '<div class="cnpj-subtotal-line strong" style="font-size:15px;">' +
+      '<span>(=) Sobra Líquida Final (Prevista)</span>' +
+      '<span class="v" style="font-size:17px;color:' + (negPrev ? 'var(--danger)' : 'var(--accent-ink)') + ';">' + cnpjMoney(t.sobraPrevistaFinal, hidden) + '</span>' +
+    '</div>' +
+    '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line-strong);font-size:11px;color:var(--ink-soft);">' +
+      '<span>Obrigações previstas (impostos + contas): <b style="color:var(--primary-deep);">' + cnpjMoney(totalObrigPrev, hidden) + '</b></span>' +
+      '<span>Base: 100% de ' + escapeHtml(compLabel) + '</span>' +
+    '</div>' +
+  '</div>';
+
+  var waterfallHtml = waterfallRealHtml + waterfallPrevHtml;
 
   var fixedBills = snap.expenses.filter(function(e){ return e.fixo; });
   var customBills = snap.expenses.filter(function(e){ return !e.fixo; });

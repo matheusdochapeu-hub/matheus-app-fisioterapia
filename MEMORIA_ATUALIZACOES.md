@@ -1,7 +1,14 @@
 # Memória de Atualizações — App Fisioterapia (`matheus-app-fisioterapia`)
 
 Data da consolidação: `09/12/2026`  
-Versão do Service Worker: `atend-v82` (`sw.js`)
+Versão do Service Worker: `atend-v83` (`sw.js`)
+
+---
+
+## 40. Separação Visual e Cálculo Completo de Real vs. Previsto no CNPJ Técnico (`v83`)
+- **Topo da sub-aba `Impostos`:** Separado em dois blocos distintos — **Real (Efetivamente Pago)** (`Recebido`, `Impostos Real`, `Líquido pós-Impostos`, `Sobra Final Real`) e **Previsto (Realizado + Agendado)** (`Faturamento Previsto`, `Impostos Previstos`, `Líquido Previsto`, `Sobra Prevista`).
+- **Sub-aba `Contas & Sobra`:** Demonstrativo em cascata dividido em dois cards separados — **Sobra Real da Scarlet** (sobre o valor efetivamente recebido) e **Sobra Prevista da Scarlet** (sobre 100% do faturamento previsto do mês base, descontando impostos previstos e contas fixas/extras).
+- **Service Worker & Testes:** `atend-v83`, 132 testes automatizados aprovados (`node --test test/*.test.js`).
 
 ---
 

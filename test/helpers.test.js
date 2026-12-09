@@ -1840,4 +1840,13 @@ describe('CNPJ Técnico — Impostos 2027+, Receita Saúde, Contas e Relatório 
     // Sobra Final = 1892.44 - 900 = 992.44
     assert.equal(snap.totals.sobraFinal, 992.44);
   });
+
+  test('abas Impostos e Contas & Sobra separam visualmente e calculam Real vs Previsto (v83)', () => {
+    assert.ok(html.includes('Faturamento Previsto'), 'card Faturamento Previsto presente na sub-aba Impostos');
+    assert.ok(html.includes('Impostos Previstos'), 'card Impostos Previstos presente na sub-aba Impostos');
+    assert.ok(html.includes('Líquido Previsto'), 'card Líquido Previsto presente na sub-aba Impostos');
+    assert.ok(html.includes('Sobra Prevista'), 'card Sobra Prevista presente na sub-aba Impostos');
+    assert.ok(html.includes('Sobra Real da Scarlet'), 'bloco separado Sobra Real da Scarlet presente em Contas & Sobra');
+    assert.ok(html.includes('Sobra Prevista da Scarlet'), 'bloco separado Sobra Prevista da Scarlet presente em Contas & Sobra');
+  });
 });

@@ -1612,3 +1612,53 @@ describe('Pagamentos em Bloco na Aba Financeiro (mesmo paciente, parcial ou múl
   });
 });
 
+
+
+describe('Agenda exibe atendimentos realizados sem agendamento prévio (ex.: Agosto/2026)', () => {
+  const vm = require('node:vm');
+
+  test('getEffectiveAgendaSchedules projeta atendimentos sem agendamento sem duplicar os já vinculados nem incluir duplicados', () => {
+    const startIdx = html.indexOf('function getEffectiveAgendaSchedules()');
+    const endIdx = html.indexOf('function renderAgendaTab()');
+    assert.ok(startIdx > 0 && endIdx > startIdx, 'getEffectiveAgendaSchedules presente antes de renderAgendaTab');
+    const fnCode = html.slice(startIdx, endIdx);
+
+    const sandbox = {
+      schedules: [
+        { id: 'sc1', pacienteId: 'p1', pacienteNome: 'Dona Diva', data: '2026-11-10', hora: '10:00', status: 'Realizado', atendimentoId: 'e_nov1' }
+      ],
+      entries: [
+        { id: 'e_ago1', nome: 'Dona Diva', data: '2026-08-05', hora: '16:33', valor: 100, status: 'Pago' },
+        { id: 'e_ago2', nome: 'Tereza', data: '2026-08-06', hora: '14:00', valor: 90, status: 'Pago' },
+        { id: 'e_nov1', nome: 'Dona Diva', data: '2026-11-10', hora: '10:00', valor: 100, status: 'Pago' },
+        { id: 'e_dup', nome: 'Tereza', data: '2026-08-06', hora: '14:00', valor: 90, status: 'Pendente' }
+      ],
+      reconcileSchedulesWithEntries: () => {},
+      rebuildFinancialDupIndex: () => {},
+      isDuplicateEntry: (e) => e.id === 'e_dup',
+      findPatientByName: (nome) => nome === 'Dona Diva' ? { id: 'p1', nome: 'Dona Diva' } : null,
+      getPatientLegalName: (p) => p.nome,
+      parseValor: (v) => Number(v) || 0
+    };
+    vm.createContext(sandbox);
+    vm.runInContext(fnCode, sandbox);
+
+    const res = Array.from(sandbox.getEffectiveAgendaSchedules());
+    assert.equal(res.length, 3, '1 agendamento real + 2 atendimentos avulsos de agosto (sem duplicar e_nov1 nem e_dup)');
+    const agoItems = res.filter(x => x.data.startsWith('2026-08'));
+    assert.equal(agoItems.length, 2);
+    assert.ok(agoItems.every(x => x._fromEntry === true && x.status === 'Realizado'));
+    assert.equal(agoItems[0].pacienteId, 'p1');
+    assert.equal(agoItems[0]._entryId, 'e_ago1');
+    // Não duplicou o de novembro já vinculado
+    const novItems = res.filter(x => x.data.startsWith('2026-11'));
+    assert.equal(novItems.length, 1);
+    assert.equal(novItems[0].id, 'sc1');
+  });
+
+  test('renderAgendaTab utiliza getEffectiveAgendaSchedules e adapta ações para itens vindos do Financeiro', () => {
+    assert.ok(html.includes('var allAgendaItems = getEffectiveAgendaSchedules();'), 'renderAgendaTab usa getEffectiveAgendaSchedules');
+    assert.ok(html.includes('if(sc._fromEntry){'), 'renderAgendaTab trata ações específicas para itens projetados do Financeiro');
+    assert.ok(html.includes('openEditEntry(\\\'\'+sc._entryId+\'\\\')'), 'editar item projetado abre openEditEntry');
+  });
+});

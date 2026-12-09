@@ -1,7 +1,15 @@
 # Memória de Atualizações — App Fisioterapia (`matheus-app-fisioterapia`)
 
-Data da consolidação: `08/12/2026`  
-Versão do Service Worker: `atend-v76` (`sw.js`)
+Data da consolidação: `09/12/2026`  
+Versão do Service Worker: `atend-v81` (`sw.js`)
+
+---
+
+## 38. Exibição na Agenda de Atendimentos Realizados Sem Agendamento Prévio (`v81`)
+- **Diagnóstico:** Meses anteriores ao uso da aba Agenda (Agosto/2026 com 51 sessões, Setembro/2026 com 40 sessões e Outubro/2026 com 13 sessões), assim como check-ins avulsos, existiam intactos na aba `Atendimentos` (Financeiro), mas não tinham linha correspondente na aba `Agendamentos`.
+- **Solução (`getEffectiveAgendaSchedules`):** A aba Agenda agora projeta automaticamente os atendimentos realizados (`entries`) que ainda não possuem agendamento vinculado (ignorando duplicados financeiros e sem nunca duplicar sessões já agendadas).
+- **Cards e ações adaptadas:** Itens projetados do Financeiro aparecem no calendário (dias verdes), nos KPIs (`Total Mês` / `Realizados`), no cálculo de rotas e na lista com selo `💰 Financeiro` e ações compatíveis (`Evolução`, `Editar`, `Recibo`, `Excluir`), sem poluir o Google Agenda nem alterar o Financeiro.
+- **Service Worker & Testes:** `atend-v81`, 236 testes automatizados aprovados.
 
 ---
 

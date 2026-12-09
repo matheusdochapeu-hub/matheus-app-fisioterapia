@@ -1225,37 +1225,34 @@
     background: linear-gradient(145deg, #fff, var(--primary-soft));
     border: 1px solid var(--line-strong);
     border-radius: var(--radius);
-    padding: 14px 16px;
+    padding: 12px 14px;
     margin-bottom: 12px;
     box-shadow: var(--shadow-soft);
   }
   .cnpj-hero-title {
     font-family: 'Fraunces', serif;
-    font-size: 18px;
+    font-size: 17.5px;
     font-weight: 700;
     color: var(--primary-deep);
     display: flex;
     align-items: center;
     gap: 8px;
-  }
-  .cnpj-hero-sub {
-    font-size: 11.5px;
-    color: var(--ink-soft);
-    margin-top: 4px;
-    line-height: 1.4;
+    line-height: 1.2;
   }
   .cnpj-competence-pill {
-    display: inline-flex;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 4px 5px;
     margin-top: 8px;
-    padding: 5px 10px;
-    border-radius: 999px;
+    padding: 6px 10px;
+    border-radius: var(--radius-xs);
     background: var(--surface);
     border: 1px solid var(--line-strong);
     font-size: 11.5px;
     font-weight: 600;
     color: var(--primary-deep);
+    line-height: 1.35;
   }
   .cnpj-subtabs {
     display: grid;
@@ -1406,10 +1403,12 @@
     font-family: 'IBM Plex Mono', monospace;
     font-size: 12px;
     color: var(--ink);
+    white-space: nowrap;
   }
   .cnpj-tax-table td:first-child {
     font-family: 'Inter', sans-serif;
     font-weight: 600;
+    white-space: normal;
   }
   .cnpj-tax-table tr.total-row td {
     border-top: 2px solid var(--primary);
@@ -1426,6 +1425,7 @@
     background: var(--surface);
     transition: opacity .15s ease, background .15s ease;
   }
+  .cnpj-patient-card:last-of-type { margin-bottom: 0; }
   .cnpj-patient-card.excluded {
     opacity: .6;
     background: var(--bg);
@@ -1473,6 +1473,7 @@
     font-weight: 700;
     color: var(--ink);
     margin-top: 2px;
+    white-space: nowrap;
   }
   .cnpj-mini-stat .m-p {
     font-family: 'IBM Plex Mono', monospace;
@@ -1481,6 +1482,7 @@
     color: var(--accent-ink);
     margin-top: 2px;
     line-height: 1.25;
+    white-space: nowrap;
   }
   .cnpj-mini-stat.net {
     background: var(--success-soft);
@@ -1505,13 +1507,19 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     padding: 4px 0;
     font-size: 12.5px;
+  }
+  .cnpj-subtotal-line > span:first-child {
+    min-width: 0;
+    line-height: 1.35;
   }
   .cnpj-subtotal-line .v {
     font-family: 'IBM Plex Mono', monospace;
     font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
   .cnpj-subtotal-line.strong {
     border-top: 1px solid var(--line-strong);
@@ -1547,6 +1555,10 @@
     cursor: pointer;
     transition: background .15s ease, border-color .15s ease;
   }
+  .cnpj-rs-row:last-child,
+  .cnpj-bill-row:last-child {
+    margin-bottom: 0;
+  }
   .cnpj-rs-row.launched {
     background: var(--success-soft);
     border-color: var(--success-line);
@@ -1554,8 +1566,8 @@
   .cnpj-bill-row {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 11px 12px;
+    gap: 8px;
+    padding: 10px 11px;
     border: 1px solid var(--line);
     border-radius: var(--radius-sm);
     background: var(--surface);
@@ -1565,15 +1577,71 @@
     background: var(--success-soft);
     border-color: var(--success-line);
   }
+  .cnpj-bill-controls {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
   .cnpj-bill-val-inp {
-    width: 108px !important;
+    width: 96px !important;
     padding: 6px 8px !important;
-    font-family: 'IBM Plex Mono', monospace;
+    font-family: 'IBM Plex Mono', monospace !important;
     font-weight: 700;
     font-size: 13px !important;
     text-align: right;
     height: 36px !important;
     min-height: 36px !important;
+    line-height: 1.2 !important;
+    box-sizing: border-box;
+  }
+  .cnpj-add-exp-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(118px, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+    align-items: center;
+  }
+  .cnpj-add-exp-grid input {
+    height: 42px !important;
+    min-height: 42px !important;
+    font-size: 13.5px !important;
+    padding: 8px 11px !important;
+    box-sizing: border-box;
+  }
+  .cnpj-add-exp-grid .money-field input {
+    padding-left: 36px !important;
+  }
+  .cnpj-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  @media (max-width: 420px) {
+    .cnpj-subtab {
+      font-size: 10.2px;
+      padding: 7px 2px;
+    }
+    .cnpj-kpi .k-val {
+      font-size: 15.5px;
+    }
+    .cnpj-patient-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .cnpj-add-exp-grid {
+      grid-template-columns: 1fr;
+    }
+    .cnpj-bill-row {
+      flex-wrap: wrap;
+    }
+    .cnpj-bill-controls {
+      margin-left: auto;
+    }
+    .cnpj-tax-table th,
+    .cnpj-tax-table td {
+      font-size: 11px;
+      padding: 7px 3px;
+    }
   }
   .cnpj-waterfall-card {
     background: linear-gradient(155deg, #fff, var(--success-soft));
@@ -12462,6 +12530,7 @@ var CNPJ_DEFAULT_MIN_WAGES = {
 
 var cnpjTaxYear = CNPJ_MIN_START_YEAR;
 var cnpjTaxMonth = CNPJ_MIN_START_MONTH;
+var _cnpjPeriodInitialized = false;
 var cnpjActiveSubTab = 'impostos'; // 'impostos' | 'receita' | 'contas' | 'relatorio'
 var cnpjReportMode = 'month';      // 'month' | 'year'
 var cnpjWageLoading = false;
@@ -12470,7 +12539,8 @@ var _cnpjSyncTimers = {};
 function cnpjRound2(v){
   var n = Number(v);
   if(!isFinite(n)) return 0;
-  return Math.round((n + Number.EPSILON) * 100) / 100;
+  var r = Math.round((n + Number.EPSILON) * 100) / 100;
+  return r === 0 ? 0 : r;
 }
 
 function clampCnpjTaxPeriod(year, month){
@@ -13151,16 +13221,17 @@ function maybeTriggerJanuaryMinWageEngine(year){
 function openCnpjTecnicoTab(){
   var now = new Date();
   var initial = clampCnpjTaxPeriod(now.getFullYear(), now.getMonth());
-  // Se o usuário já havia escolhido um mês >= Jan/2027 na sessão, preserva
-  var clampedCur = clampCnpjTaxPeriod(cnpjTaxYear, cnpjTaxMonth);
-  if(cnpjTaxYear < CNPJ_MIN_START_YEAR){
+  if(!_cnpjPeriodInitialized){
     cnpjTaxYear = initial.year;
     cnpjTaxMonth = initial.month;
+    _cnpjPeriodInitialized = true;
   } else {
+    var clampedCur = clampCnpjTaxPeriod(cnpjTaxYear, cnpjTaxMonth);
     cnpjTaxYear = clampedCur.year;
     cnpjTaxMonth = clampedCur.month;
   }
   switchMainTab('cnpjTecnico', 'next');
+  try{ window.scrollTo({ top: 0, behavior: 'smooth' }); }catch(e){}
   maybeTriggerJanuaryMinWageEngine(cnpjTaxYear);
 }
 
@@ -13252,7 +13323,7 @@ function openCnpjMinWageModal(){
 
 function saveCnpjMinWageModal(){
   var inp = document.getElementById('cnpjMinWageInput');
-  var val = inp ? parseFloat(inp.value) : NaN;
+  var val = inp ? parseValor(inp.value) : NaN;
   if(!isFinite(val) || val <= 0){
     showToast('Informe um valor válido maior que zero.', 'info');
     return;
@@ -13351,7 +13422,9 @@ function setAllCnpjReceitaSaude(launchAll){
   renderCnpjTecnicoTab();
 }
 
-function copyCnpjPatientCpf(cpf){
+function copyCnpjPatientCpf(encodedCpf){
+  var cpf = '';
+  try{ cpf = decodeURIComponent(encodedCpf || ''); }catch(e){ cpf = String(encodedCpf || ''); }
   if(!cpf) return;
   try{
     if(navigator.clipboard && navigator.clipboard.writeText){
@@ -13625,7 +13698,7 @@ function renderCnpjImpostosView(snap, wageRec, hidden){
     '<div style="font-size:11.5px;color:var(--ink-soft);margin-bottom:10px;line-height:1.4;">' +
       '<b>ISS (2%)</b> incide sobre o valor consolidado (efetivamente pago) de cada paciente. Depois de descontado o ISS, aplicam-se <b>CBS (4,48%)</b> e <b>IBS (0,04%)</b> sobre o valor que sobrar.' +
     '</div>' +
-    '<table class="cnpj-tax-table">' +
+    '<div class="cnpj-table-wrap"><table class="cnpj-tax-table">' +
       '<thead><tr><th>Tributo / Base</th><th>Consolidado (Pago)</th><th>Previsto no Mês</th></tr></thead>' +
       '<tbody>' +
         '<tr><td>Faturamento selecionado</td><td>' + cnpjMoney(t.totalRecebidoSelecionado, hidden) + '</td><td>' + cnpjMoney(t.totalPrevistoSelecionado, hidden) + '</td></tr>' +
@@ -13637,7 +13710,7 @@ function renderCnpjImpostosView(snap, wageRec, hidden){
         '<tr class="total-row"><td>Total Geral (+ INSS 11%)</td><td>' + cnpjMoney(t.totalImpostosGeral, hidden) + '</td><td>' + cnpjMoney(t.totalImpostosGeralPrevisto, hidden) + '</td></tr>' +
         '<tr class="total-row" style="background:var(--success-soft2);"><td style="color:var(--success-ink);padding-left:6px;border-radius:6px 0 0 6px;">Sobra do Faturamento (pós-Impostos)</td><td style="color:' + (sobraFatReal >= 0 ? 'var(--success-ink)' : 'var(--danger)') + ';">' + cnpjMoney(sobraFatReal, hidden) + '</td><td style="color:' + (sobraFatPrev >= 0 ? 'var(--success-ink)' : 'var(--danger)') + ';padding-right:6px;border-radius:0 6px 6px 0;">' + cnpjMoney(sobraFatPrev, hidden) + '</td></tr>' +
       '</tbody>' +
-    '</table>' +
+    '</table></div>' +
     '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">' +
       '<button type="button" class="btn small ' + (snap.issPago ? 'primary' : 'ghost') + '" style="flex:1;' + (snap.issPago ? 'background:var(--success);' : '') + '" onclick="toggleCnpjTaxGuidePaid(\'iss\')" title="Registra a quitação da guia de ISS no mês, atualizando o Relatório e o total já pago">' + (snap.issPago ? '&#10003; ISS Pago' : '&#9744; Marcar ISS pago') + '</button>' +
       '<button type="button" class="btn small ' + (snap.cbsIbsPago ? 'primary' : 'ghost') + '" style="flex:1;' + (snap.cbsIbsPago ? 'background:var(--success);' : '') + '" onclick="toggleCnpjTaxGuidePaid(\'cbsIbs\')" title="Registra a quitação das guias de CBS/IBS no mês, atualizando o Relatório e o total já pago">' + (snap.cbsIbsPago ? '&#10003; CBS/IBS Pago' : '&#9744; Marcar CBS/IBS pago') + '</button>' +
@@ -13763,7 +13836,7 @@ function renderCnpjReceitaSaudeView(snap, hidden){
       snap.patients.map(function(p){
         var encKey = encodeURIComponent(p.key);
         var cpfBadge = p.documento
-          ? '<button type="button" class="btn small ghost" style="padding:2px 7px;font-size:10.5px;margin-top:4px;" onclick="event.stopPropagation(); copyCnpjPatientCpf(\'' + escapeHtml(p.documento) + '\')">&#128203; CPF/Doc: ' + escapeHtml(p.documento) + '</button>'
+          ? '<button type="button" class="btn small ghost" style="padding:3px 8px;font-size:10.5px;margin-top:4px;" onclick="event.preventDefault(); event.stopPropagation(); copyCnpjPatientCpf(\'' + encodeURIComponent(p.documento) + '\')">&#128203; CPF/Doc: ' + escapeHtml(p.documento) + '</button>'
           : '<div style="font-size:10.5px;color:var(--ink-soft);margin-top:2px;">CPF não cadastrado na ficha</div>';
         var lastPayHtml = p.ultimoRecebimento
           ? '<div style="font-size:11.5px;color:var(--primary-deep);font-weight:700;margin-top:3px;">&#128197; Último recebimento: ' + formatDateBR(p.ultimoRecebimento) + '</div>'
@@ -13853,7 +13926,7 @@ function renderCnpjContasSobraView(snap, hidden){
           '<div style="font-weight:700;font-size:13.5px;color:var(--ink);">' + escapeHtml(b.nome) + '</div>' +
           '<div style="font-size:11px;color:var(--ink-soft);">' + (b.pago ? ('&#10003; Pago' + (b.pagoEm ? ' em ' + formatDateBR(b.pagoEm) : '')) : 'Pendente neste mês') + '</div>' +
         '</div>' +
-        '<div style="display:flex;align-items:center;gap:4px;">' +
+        '<div class="cnpj-bill-controls">' +
           '<span style="font-size:11.5px;color:var(--ink-soft);font-weight:700;">R$</span>' +
           '<input type="number" step="0.01" min="0" inputmode="decimal" class="cnpj-bill-val-inp" value="' + Number(b.valor).toFixed(2) + '" onchange="updateCnpjFixedExpenseValue(\'' + b.fixedKey + '\', this.value)" aria-label="Valor de ' + escapeHtml(b.nome) + '">' +
         '</div>' +
@@ -13862,16 +13935,19 @@ function renderCnpjContasSobraView(snap, hidden){
   '</div>';
 
   var customListHtml = customBills.length === 0
-    ? '<div style="font-size:12px;color:var(--ink-soft);text-align:center;padding:10px 0;">Nenhum outro gasto lançado em ' + escapeHtml(taxLabel) + '.</div>'
+    ? '<div style="font-size:12px;color:var(--ink-soft);text-align:center;padding:8px 0 2px;">Nenhum outro gasto lançado em ' + escapeHtml(taxLabel) + '.</div>'
     : customBills.map(function(b){
         return '<div class="cnpj-bill-row' + (b.pago ? ' paid' : '') + '">' +
           '<input type="checkbox" class="cnpj-chk green" ' + (b.pago ? 'checked' : '') + ' onchange="toggleCnpjOtherExpensePaid(\'' + escapeHtml(b.id) + '\')" title="Marcar como pago">' +
           '<div style="flex:1;min-width:0;">' +
-            '<div style="font-weight:700;font-size:13px;color:var(--ink);">' + escapeHtml(b.nome) + '</div>' +
+            '<div style="font-weight:700;font-size:13px;color:var(--ink);word-break:break-word;">' + escapeHtml(b.nome) + '</div>' +
             '<div style="font-size:11px;color:var(--ink-soft);">' + (b.pago ? ('&#10003; Pago' + (b.pagoEm ? ' em ' + formatDateBR(b.pagoEm) : '')) : 'Pendente') + '</div>' +
           '</div>' +
-          '<input type="number" step="0.01" min="0" inputmode="decimal" class="cnpj-bill-val-inp" style="width:92px !important;" value="' + Number(b.valor).toFixed(2) + '" onchange="updateCnpjOtherExpenseValue(\'' + escapeHtml(b.id) + '\', this.value)">' +
-          '<button type="button" class="btn small ghost" style="color:var(--danger);padding:6px 8px;" onclick="deleteCnpjOtherExpense(\'' + escapeHtml(b.id) + '\')" title="Excluir gasto">&#128465;&#65039;</button>' +
+          '<div class="cnpj-bill-controls">' +
+            '<span style="font-size:11.5px;color:var(--ink-soft);font-weight:700;">R$</span>' +
+            '<input type="number" step="0.01" min="0" inputmode="decimal" class="cnpj-bill-val-inp" value="' + Number(b.valor).toFixed(2) + '" onchange="updateCnpjOtherExpenseValue(\'' + escapeHtml(b.id) + '\', this.value)" aria-label="Valor de ' + escapeHtml(b.nome) + '">' +
+            '<button type="button" class="btn small ghost" style="color:var(--danger);padding:6px 8px;height:36px;" onclick="deleteCnpjOtherExpense(\'' + escapeHtml(b.id) + '\')" title="Excluir gasto">&#128465;&#65039;</button>' +
+          '</div>' +
         '</div>';
       }).join('');
 
@@ -13879,15 +13955,15 @@ function renderCnpjContasSobraView(snap, hidden){
     '<div class="cnpj-section-head">' +
       '<div class="cnpj-section-title"><span>&#10133;</span><span>Outros Gastos do Mês</span></div>' +
     '</div>' +
-    '<div style="display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin-bottom:8px;">' +
-      '<input id="cnpjNewExpName" type="text" placeholder="Ex.: CREFITO, material, gasolina...">' +
-      '<div class="money-field"><span class="prefix">R$</span><input id="cnpjNewExpVal" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0,00"></div>' +
+    '<div class="cnpj-add-exp-grid">' +
+      '<input id="cnpjNewExpName" type="text" placeholder="Ex.: CREFITO, material, gasolina..." onkeydown="if(event.key===\'Enter\'){event.preventDefault();addCnpjOtherExpense();}">' +
+      '<div class="money-field"><span class="prefix">R$</span><input id="cnpjNewExpVal" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0,00" onkeydown="if(event.key===\'Enter\'){event.preventDefault();addCnpjOtherExpense();}"></div>' +
     '</div>' +
-    '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">' +
+    '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:' + (customBills.length > 0 ? '12px' : '4px') + ';">' +
       '<label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-soft);cursor:pointer;margin:0;">' +
         '<input id="cnpjNewExpPaid" type="checkbox" class="cnpj-chk green" style="width:16px;height:16px;min-width:16px;min-height:16px;margin:0;"> Já está pago' +
       '</label>' +
-      '<button type="button" class="btn small primary" onclick="addCnpjOtherExpense()">+ Adicionar gasto</button>' +
+      '<button type="button" class="btn small primary" style="height:36px;padding:0 14px;" onclick="addCnpjOtherExpense()">+ Adicionar gasto</button>' +
     '</div>' +
     customListHtml +
   '</div>';
@@ -13977,7 +14053,7 @@ function renderCnpjRelatorioView(snap, store, hidden){
     '<div style="font-size:11.5px;color:var(--ink-soft);margin-bottom:12px;">Apuração: <b>' + escapeHtml(taxLabel) + '</b> · Base de atendimentos: <b>' + escapeHtml(compLabel) + '</b></div>' +
 
     '<div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--primary);margin:10px 0 6px;">1. Resumo de Impostos</div>' +
-    '<table class="cnpj-tax-table">' +
+    '<div class="cnpj-table-wrap"><table class="cnpj-tax-table">' +
       '<thead><tr><th>Obrigação</th><th>Status</th><th>Valor</th></tr></thead>' +
       '<tbody>' +
         '<tr><td>INSS Autônomo (11% s/ ' + formatMoney(snap.inss.base) + ')</td><td>' + (snap.inss.pago ? '&#10003; Pago' : 'Pendente') + '</td><td>' + cnpjMoney(snap.inss.valor, hidden) + '</td></tr>' +
@@ -13986,10 +14062,10 @@ function renderCnpjRelatorioView(snap, store, hidden){
         '<tr><td>IBS (0,04% pós-ISS)</td><td>' + (snap.cbsIbsPago ? '&#10003; Pago' : 'Pendente') + '</td><td>' + cnpjMoney(t.totalIbs, hidden) + '</td></tr>' +
         '<tr class="total-row"><td>Total Impostos (Carga efetiva: ' + aliqEfetiva + ')</td><td></td><td>' + cnpjMoney(t.totalImpostosGeral, hidden) + '</td></tr>' +
       '</tbody>' +
-    '</table>' +
+    '</table></div>' +
 
     '<div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--primary);margin:16px 0 6px;">2. Contas Fixas &amp; Outros Gastos da Scarlet</div>' +
-    '<table class="cnpj-tax-table">' +
+    '<div class="cnpj-table-wrap"><table class="cnpj-tax-table">' +
       '<thead><tr><th>Conta</th><th>Status</th><th>Valor</th></tr></thead>' +
       '<tbody>' +
         snap.expenses.map(function(exp){
@@ -13997,19 +14073,20 @@ function renderCnpjRelatorioView(snap, store, hidden){
         }).join('') +
         '<tr class="total-row"><td>Total Contas &amp; Aportes</td><td></td><td>' + cnpjMoney(t.totalDespesas, hidden) + '</td></tr>' +
       '</tbody>' +
-    '</table>' +
+    '</table></div>' +
 
     '<div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--primary);margin:16px 0 6px;">3. Pacientes &amp; Receita Saúde (' + snap.counts.selectedPatients + '/' + snap.counts.totalPacientes + ' no imposto)</div>' +
     (snap.patients.length === 0
       ? '<div style="font-size:12px;color:var(--ink-soft);">Nenhum paciente no mês base.</div>'
-      : '<div style="overflow-x:auto;"><table class="cnpj-tax-table">' +
-          '<thead><tr><th>Paciente</th><th>Nota</th><th>Impostos</th><th>R. Saúde</th></tr></thead>' +
+      : '<div class="cnpj-table-wrap"><table class="cnpj-tax-table">' +
+          '<thead><tr><th>Paciente</th><th>Nota</th><th>Impostos</th><th>Últ. Rec.</th><th>R. Saúde</th></tr></thead>' +
           '<tbody>' +
             snap.patients.map(function(p){
               return '<tr style="' + (p.includedInTax ? '' : 'opacity:0.55;text-decoration:line-through;') + '">' +
                 '<td>' + escapeHtml(p.displayName) + '</td>' +
                 '<td>' + cnpjMoney(p.valorPago, hidden) + '</td>' +
                 '<td>' + cnpjMoney(p.includedInTax ? p.taxes.totalImpostos : 0, hidden) + '</td>' +
+                '<td>' + (p.ultimoRecebimento ? formatDateBR(p.ultimoRecebimento) : '—') + '</td>' +
                 '<td>' + (p.receitaSaudeLaunched ? '&#10003;' : '—') + '</td>' +
               '</tr>';
             }).join('') +
@@ -14018,9 +14095,12 @@ function renderCnpjRelatorioView(snap, store, hidden){
 
     '<div class="cnpj-subtotal-box" style="margin-top:14px;">' +
       '<div class="cnpj-subtotal-line"><span>Faturamento Recebido (' + escapeHtml(compLabel) + ')</span><span class="v">' + cnpjMoney(t.totalRecebidoGeral, hidden) + '</span></div>' +
-      '<div class="cnpj-subtotal-line"><span>(&minus;) Total de Impostos</span><span class="v" style="color:var(--danger);">&minus; ' + cnpjMoney(t.totalImpostosGeral, hidden) + '</span></div>' +
+      '<div class="cnpj-subtotal-line"><span>(&minus;) Total de Impostos (Real)</span><span class="v" style="color:var(--danger);">&minus; ' + cnpjMoney(t.totalImpostosGeral, hidden) + '</span></div>' +
       '<div class="cnpj-subtotal-line"><span>(&minus;) Contas &amp; Aportes da Scarlet</span><span class="v" style="color:var(--danger);">&minus; ' + cnpjMoney(t.totalDespesas, hidden) + '</span></div>' +
-      '<div class="cnpj-subtotal-line strong"><span>(=) Sobra Líquida Final</span><span class="v" style="color:' + (t.sobraFinal >= 0 ? 'var(--success-ink)' : 'var(--danger)') + ';">' + cnpjMoney(t.sobraFinal, hidden) + '</span></div>' +
+      '<div class="cnpj-subtotal-line strong"><span>(=) Sobra Líquida Final (Real)</span><span class="v" style="color:' + (t.sobraFinal >= 0 ? 'var(--success-ink)' : 'var(--danger)') + ';">' + cnpjMoney(t.sobraFinal, hidden) + '</span></div>' +
+      (t.totalPrevistoGeral > t.totalRecebidoGeral
+        ? '<div class="cnpj-subtotal-line strong" style="color:var(--accent-ink);"><span>(=) Sobra Líquida Prevista (Base ' + cnpjMoney(t.totalPrevistoGeral, hidden) + ')</span><span class="v" style="color:' + (t.sobraPrevistaFinal >= 0 ? 'var(--success-ink)' : 'var(--danger)') + ';">' + cnpjMoney(t.sobraPrevistaFinal, hidden) + '</span></div>'
+        : '') +
     '</div>' +
   '</div>';
 
@@ -14029,35 +14109,65 @@ function renderCnpjRelatorioView(snap, store, hidden){
 
 function copyCnpjReportSummary(){
   var store = loadCnpjStore();
-  var mk = getCnpjMonthKey(cnpjTaxYear, cnpjTaxMonth);
-  var ms = getOrInitCnpjMonthState(store, mk);
-  var wageRec = getCnpjMinWageRecord(cnpjTaxYear, store);
-  var snap = buildCnpjMonthSnapshot(cnpjTaxYear, cnpjTaxMonth, entries, schedules, patients, ms, wageRec.valor);
-  var t = snap.totals;
-  var lines = [
-    'RELATÓRIO CNPJ TÉCNICO & CONTAS — ' + cnpjMonthNameCap(snap.taxYear, snap.taxMonth).toUpperCase(),
-    'Base de atendimentos: ' + cnpjMonthNameCap(snap.compYear, snap.compMonth),
-    '',
-    'Faturamento Recebido: ' + formatMoney(t.totalRecebidoGeral),
-    'Pacientes selecionados no imposto: ' + snap.counts.selectedPatients + ' de ' + snap.counts.totalPacientes,
-    '',
-    'IMPOSTOS DO MÊS:',
-    '• INSS (11% s/ ' + formatMoney(snap.inss.base) + ' - venc. ' + snap.inss.dueDate.br + '): ' + formatMoney(snap.inss.valor) + ' [' + (snap.inss.pago ? 'PAGO' : 'PENDENTE') + ']',
-    '• ISS Ribeirão Preto (2%): ' + formatMoney(t.totalIss) + ' [' + (snap.issPago ? 'PAGO' : 'PENDENTE') + ']',
-    '• CBS (4,48% pós-ISS): ' + formatMoney(t.totalCbs),
-    '• IBS (0,04% pós-ISS): ' + formatMoney(t.totalIbs),
-    'Total Impostos: ' + formatMoney(t.totalImpostosGeral),
-    'Líquido após Impostos: ' + formatMoney(t.liquidoAposImpostos),
-    '',
-    'CONTAS & APORTES DA SCARLET:'
-  ];
-  snap.expenses.forEach(function(exp){
-    lines.push('• ' + exp.nome + ': ' + formatMoney(exp.valor) + ' [' + (exp.pago ? 'PAGO' : 'PENDENTE') + ']');
-  });
-  lines.push('Total Contas: ' + formatMoney(t.totalDespesas));
-  lines.push('');
-  lines.push('SOBRA LÍQUIDA FINAL: ' + formatMoney(t.sobraFinal));
-  lines.push('Receita Saúde: ' + snap.counts.receitaLaunched + '/' + snap.counts.totalPacientes + ' pacientes lançados');
+  var lines = [];
+  if(cnpjReportMode === 'year'){
+    var ySnaps = buildCnpjYearSnapshots(cnpjTaxYear, store);
+    var sRec = 0, sInss = 0, sIss = 0, sCbsIbs = 0, sImp = 0, sDesp = 0, sSobra = 0;
+    lines.push('CONSOLIDADO ANUAL CNPJ TÉCNICO & CONTAS — ' + cnpjTaxYear);
+    lines.push('');
+    ySnaps.forEach(function(s){
+      var cbsIbs = cnpjRound2(s.totals.totalCbs + s.totals.totalIbs);
+      sRec = cnpjRound2(sRec + s.totals.totalRecebidoGeral);
+      sInss = cnpjRound2(sInss + s.inss.valor);
+      sIss = cnpjRound2(sIss + s.totals.totalIss);
+      sCbsIbs = cnpjRound2(sCbsIbs + cbsIbs);
+      sImp = cnpjRound2(sImp + s.totals.totalImpostosGeral);
+      sDesp = cnpjRound2(sDesp + s.totals.totalDespesas);
+      sSobra = cnpjRound2(sSobra + s.totals.sobraFinal);
+      lines.push('• ' + cnpjMonthNameCap(s.taxYear, s.taxMonth) + ': Rec. ' + formatMoney(s.totals.totalRecebidoGeral) + ' | Imp. ' + formatMoney(s.totals.totalImpostosGeral) + ' | Contas ' + formatMoney(s.totals.totalDespesas) + ' | Sobra ' + formatMoney(s.totals.sobraFinal));
+    });
+    lines.push('');
+    lines.push('TOTAIS ' + cnpjTaxYear + ':');
+    lines.push('• Recebido: ' + formatMoney(sRec));
+    lines.push('• INSS: ' + formatMoney(sInss) + ' | ISS: ' + formatMoney(sIss) + ' | CBS+IBS: ' + formatMoney(sCbsIbs));
+    lines.push('• Total Impostos: ' + formatMoney(sImp));
+    lines.push('• Total Contas: ' + formatMoney(sDesp));
+    lines.push('• SOBRA ACUMULADA NO ANO: ' + formatMoney(sSobra));
+  } else {
+    var mk = getCnpjMonthKey(cnpjTaxYear, cnpjTaxMonth);
+    var ms = getOrInitCnpjMonthState(store, mk);
+    var wageRec = getCnpjMinWageRecord(cnpjTaxYear, store);
+    var snap = buildCnpjMonthSnapshot(cnpjTaxYear, cnpjTaxMonth, entries, schedules, patients, ms, wageRec.valor);
+    var t = snap.totals;
+    lines = [
+      'RELATÓRIO CNPJ TÉCNICO & CONTAS — ' + cnpjMonthNameCap(snap.taxYear, snap.taxMonth).toUpperCase(),
+      'Base de atendimentos: ' + cnpjMonthNameCap(snap.compYear, snap.compMonth),
+      '',
+      'Faturamento Recebido (Real): ' + formatMoney(t.totalRecebidoGeral),
+      'Faturamento Previsto no Mês: ' + formatMoney(t.totalPrevistoGeral),
+      'Pacientes selecionados no imposto: ' + snap.counts.selectedPatients + ' de ' + snap.counts.totalPacientes,
+      '',
+      'IMPOSTOS DO MÊS (REAL):',
+      '• INSS (11% s/ ' + formatMoney(snap.inss.base) + ' - venc. ' + snap.inss.dueDate.br + '): ' + formatMoney(snap.inss.valor) + ' [' + (snap.inss.pago ? 'PAGO' : 'PENDENTE') + ']',
+      '• ISS Ribeirão Preto (2%): ' + formatMoney(t.totalIss) + ' [' + (snap.issPago ? 'PAGO' : 'PENDENTE') + ']',
+      '• CBS (4,48% pós-ISS): ' + formatMoney(t.totalCbs) + ' [' + (snap.cbsIbsPago ? 'PAGO' : 'PENDENTE') + ']',
+      '• IBS (0,04% pós-ISS): ' + formatMoney(t.totalIbs) + ' [' + (snap.cbsIbsPago ? 'PAGO' : 'PENDENTE') + ']',
+      'Total Impostos (Real): ' + formatMoney(t.totalImpostosGeral) + ' (Previsto: ' + formatMoney(t.totalImpostosGeralPrevisto) + ')',
+      'Líquido após Impostos (Real): ' + formatMoney(t.liquidoAposImpostos) + ' (Previsto: ' + formatMoney(t.liquidoPrevistoAposImpostos) + ')',
+      '',
+      'CONTAS & APORTES DA SCARLET:'
+    ];
+    snap.expenses.forEach(function(exp){
+      lines.push('• ' + exp.nome + ': ' + formatMoney(exp.valor) + ' [' + (exp.pago ? 'PAGO' : 'PENDENTE') + ']');
+    });
+    lines.push('Total Contas: ' + formatMoney(t.totalDespesas));
+    lines.push('');
+    lines.push('SOBRA LÍQUIDA FINAL (REAL): ' + formatMoney(t.sobraFinal));
+    if(t.totalPrevistoGeral > t.totalRecebidoGeral){
+      lines.push('SOBRA LÍQUIDA PREVISTA: ' + formatMoney(t.sobraPrevistaFinal));
+    }
+    lines.push('Receita Saúde: ' + snap.counts.receitaLaunched + '/' + snap.counts.totalPacientes + ' pacientes lançados');
+  }
 
   var txt = lines.join('\n');
   try{
@@ -14130,10 +14240,13 @@ function exportCnpjReportPDF(){
 
   if(isAnnual){
     var ySnaps = buildCnpjYearSnapshots(snap.taxYear, store);
-    var sumRec = 0, sumImp = 0, sumDesp = 0, sumSobra = 0;
+    var sumRec = 0, sumInss = 0, sumIss = 0, sumCbsIbs = 0, sumDesp = 0, sumSobra = 0;
     var yRows = ySnaps.map(function(s){
+      var cbsIbs = cnpjRound2(s.totals.totalCbs + s.totals.totalIbs);
       sumRec = cnpjRound2(sumRec + s.totals.totalRecebidoGeral);
-      sumImp = cnpjRound2(sumImp + s.totals.totalImpostosGeral);
+      sumInss = cnpjRound2(sumInss + s.inss.valor);
+      sumIss = cnpjRound2(sumIss + s.totals.totalIss);
+      sumCbsIbs = cnpjRound2(sumCbsIbs + cbsIbs);
       sumDesp = cnpjRound2(sumDesp + s.totals.totalDespesas);
       sumSobra = cnpjRound2(sumSobra + s.totals.sobraFinal);
       return [
@@ -14141,32 +14254,36 @@ function exportCnpjReportPDF(){
         formatMoney(s.totals.totalRecebidoGeral),
         formatMoney(s.inss.valor),
         formatMoney(s.totals.totalIss),
-        formatMoney(cnpjRound2(s.totals.totalCbs + s.totals.totalIbs)),
+        formatMoney(cbsIbs),
         formatMoney(s.totals.totalDespesas),
         formatMoney(s.totals.sobraFinal)
       ];
     });
-    yRows.push(['TOTAL ' + snap.taxYear, formatMoney(sumRec), '', '', formatMoney(sumImp), formatMoney(sumDesp), formatMoney(sumSobra)]);
+    yRows.push(['TOTAL ' + snap.taxYear, formatMoney(sumRec), formatMoney(sumInss), formatMoney(sumIss), formatMoney(sumCbsIbs), formatMoney(sumDesp), formatMoney(sumSobra)]);
     section('Consolidado Anual · Impostos e Contas (' + snap.taxYear + ')');
     pdfTable([
       { label: 'MÊS', x: M },
       { label: 'RECEBIDO', x: 66 },
       { label: 'INSS', x: 92 },
       { label: 'ISS', x: 114 },
-      { label: 'CBS+IBS/IMP', x: 144 },
-      { label: 'CONTAS', x: 170 },
+      { label: 'CBS+IBS', x: 142 },
+      { label: 'CONTAS', x: 168 },
       { label: 'SOBRA', x: RIGHT }
     ], yRows, ['left', 'right', 'right', 'right', 'right', 'right', 'right'], true);
   } else {
     var t = snap.totals;
     section('1. Resumo Geral — Base ' + cnpjMonthNameCap(snap.compYear, snap.compMonth));
-    row2('Faturamento recebido (consolidado pago)', formatMoney(t.totalRecebidoGeral), true);
+    row2('Faturamento recebido (Real)', formatMoney(t.totalRecebidoGeral), true);
     row2('Base tributada (' + snap.counts.selectedPatients + ' de ' + snap.counts.totalPacientes + ' pacientes)', formatMoney(t.totalRecebidoSelecionado));
-    row2('Faturamento previsto no mês base', formatMoney(t.totalPrevistoGeral));
-    row2('Total de impostos (INSS + ISS + CBS + IBS)', formatMoney(t.totalImpostosGeral), true);
-    row2('Líquido após impostos', formatMoney(t.liquidoAposImpostos), true);
+    row2('Total de impostos (Real)', formatMoney(t.totalImpostosGeral), true);
+    row2('Líquido após impostos (Real)', formatMoney(t.liquidoAposImpostos), true);
     row2('Contas fixas e outros gastos da Scarlet', formatMoney(t.totalDespesas), true);
-    row2('SOBRA LÍQUIDA FINAL', formatMoney(t.sobraFinal), true);
+    row2('SOBRA LÍQUIDA FINAL (REAL)', formatMoney(t.sobraFinal), true);
+    if(t.totalPrevistoGeral > t.totalRecebidoGeral){
+      row2('Faturamento previsto no mês base', formatMoney(t.totalPrevistoGeral));
+      row2('Impostos previstos no mês base', formatMoney(t.totalImpostosGeralPrevisto));
+      row2('SOBRA LÍQUIDA PREVISTA', formatMoney(t.sobraPrevistaFinal), true);
+    }
     yPos += 2;
 
     section('2. Detalhamento de Impostos');
@@ -14187,22 +14304,22 @@ function exportCnpjReportPDF(){
     if(snap.patients.length > 0){
       var pRows = snap.patients.map(function(p){
         return [
-          cut(p.legalName, 26) + (p.includedInTax ? '' : ' [desc.]'),
+          cut(p.legalName, 22) + (p.includedInTax ? '' : ' [desc.]'),
           formatMoney(p.valorPago),
           formatMoney(p.includedInTax ? p.taxes.iss : 0),
-          formatMoney(p.includedInTax ? p.taxes.cbs : 0),
-          formatMoney(p.includedInTax ? p.taxes.ibs : 0),
+          formatMoney(p.includedInTax ? cnpjRound2(p.taxes.cbs + p.taxes.ibs) : 0),
           formatMoney(p.includedInTax ? p.taxes.liquido : p.valorPago),
+          p.ultimoRecebimento ? formatDateBR(p.ultimoRecebimento) : '-',
           p.receitaSaudeLaunched ? 'Sim' : 'Não'
         ];
       });
       pdfTable([
         { label: 'PACIENTE', x: M },
-        { label: 'NOTA', x: 86 },
-        { label: 'ISS', x: 108 },
-        { label: 'CBS', x: 130 },
-        { label: 'IBS', x: 148 },
-        { label: 'LÍQUIDO', x: 174 },
+        { label: 'NOTA', x: 80 },
+        { label: 'ISS', x: 100 },
+        { label: 'CBS+IBS', x: 122 },
+        { label: 'LÍQUIDO', x: 148 },
+        { label: 'ÚLT. REC.', x: 174 },
         { label: 'R.SAÚDE', x: RIGHT }
       ], pRows, ['left', 'right', 'right', 'right', 'right', 'right', 'right'], false);
     } else {

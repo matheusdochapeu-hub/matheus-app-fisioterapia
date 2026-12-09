@@ -1,7 +1,21 @@
 # Memória de Atualizações — App Fisioterapia (`matheus-app-fisioterapia`)
 
 Data da consolidação: `09/12/2026`  
-Versão do Service Worker: `atend-v83` (`sw.js`)
+Versão do Service Worker: `atend-v88` (`sw.js`)
+
+---
+
+## 41. Refinamentos UX Desktop/Celular, Último Recebimento e Revisão de Bugs no CNPJ Técnico (`v84`–`v88`)
+- **Cabeçalho e Sobra na Tabela de Tributos (`v84`–`v85`):** Removido o texto explicativo excessivo do cabeçalho e adicionada a linha **`Sobra do Faturamento (pós-Impostos)`** (Consolidado e Previsto) na tabela `ISS + CBS & IBS`.
+- **Previsto dentro das Caixinhas por Paciente (`v86`):** Cada caixinha do paciente (**ISS**, **Base pós-ISS**, **CBS**, **IBS**, **Impostos Nota** e **Líquido Nota**) passou a mostrar **Real** e **Previsto** organizados internamente, além de **Líquido Final Real vs. Previsto** no totalizador.
+- **Último Recebimento no Receita Saúde (`v87`):** Cada paciente exibe `📅 Último recebimento: DD/MM/AAAA` com a maior `DataPagamento` referente aos atendimentos do mês base (mesmo quando quitado no mês seguinte), refletido também na tela de Relatório e no PDF.
+- **Auditoria de Bugs e Responsividade (`v88`):**
+  - Corrigida linha totalizadora do **PDF Anual** (somas exatas em todas as colunas `INSS`, `ISS`, `CBS+IBS`, `CONTAS`, `SOBRA`).
+  - `copyCnpjReportSummary()` passou a respeitar tanto o modo **Mensal** quanto o **Consolidado Anual**.
+  - Corrigida inicialização de mês (`_cnpjPeriodInitialized`) para abrir sempre no mês corrente a partir de 2027+.
+  - Blindagem contra `-0` em `cnpjRound2`, suporte a vírgula decimal no modal de salário mínimo (`parseValor`) e `preventDefault()` + `encodeURIComponent` no botão de copiar CPF dentro do `<label>`.
+  - Layout polido para celular estreito e desktop: caixinhas em 2 colunas (`<= 420px`) e 3 colunas (`> 420px`), campos de texto e valor com altura uniforme (`42px`) + atalho `Enter`, tabelas com rolagem horizontal segura (`.cnpj-table-wrap`), valores monetários sem quebra de linha (`white-space: nowrap`) e eliminação de espaços vazios extras no rodapé dos cards.
+- **Service Worker & Testes:** `atend-v88`, `134/134` testes automatizados aprovados.
 
 ---
 

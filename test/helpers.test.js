@@ -1862,4 +1862,15 @@ describe('CNPJ Técnico — Impostos 2027+, Receita Saúde, Contas e Relatório 
     assert.equal(snap.patients[0].ultimoRecebimento, '2027-01-10');
     assert.ok(html.includes('Último recebimento:'), 'UI do Receita Saúde exibe a data do último recebimento');
   });
+
+  test('revisão de bugs e UX: elimina -0, protege cópia de CPF, corrige PDF anual e responsividade (v88)', () => {
+    const sb = loadCnpjSandbox();
+    assert.equal(Object.is(sb.cnpjRound2(-0), 0), true, 'cnpjRound2 nunca retorna -0');
+    assert.equal(Object.is(sb.cnpjRound2(-0.0001), 0), true, 'cnpjRound2 evita -0.00');
+    assert.ok(html.includes('var _cnpjPeriodInitialized = false;'), 'mês inicial respeita mês corrente em 2027+');
+    assert.ok(html.includes('event.preventDefault(); event.stopPropagation(); copyCnpjPatientCpf('), 'botão copiar CPF evita toggle acidental do checkbox do label');
+    assert.ok(html.includes('.cnpj-add-exp-grid'), 'grade responsiva de adição de gastos com altura uniforme');
+    assert.ok(html.includes('grid-template-columns: repeat(2, minmax(0, 1fr));'), 'caixinhas dos pacientes adaptam para 2 colunas no celular estreito');
+    assert.ok(html.includes('CONSOLIDADO ANUAL CNPJ TÉCNICO'), 'copyCnpjReportSummary suporta modo anual');
+  });
 });

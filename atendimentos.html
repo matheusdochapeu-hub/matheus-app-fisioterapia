@@ -1627,7 +1627,20 @@
       font-size: 15.5px;
     }
     .cnpj-patient-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 5px;
+    }
+    .cnpj-mini-stat {
+      padding: 5px 5px;
+    }
+    .cnpj-mini-stat .m-l {
+      font-size: 8.5px;
+    }
+    .cnpj-mini-stat .m-v {
+      font-size: 10.2px;
+    }
+    .cnpj-mini-stat .m-p {
+      font-size: 9px;
     }
     .cnpj-add-exp-grid {
       grid-template-columns: 1fr;
@@ -13758,9 +13771,9 @@ function renderCnpjImpostosView(snap, wageRec, hidden){
         '</div>' +
         '<div class="cnpj-patient-grid">' +
           '<div class="cnpj-mini-stat"><div class="m-l">ISS (2%)</div><div class="m-v">' + cnpjMoney(p.taxes.iss, hidden) + '</div>' + miniPrev(p.taxesPrevisto.iss) + '</div>' +
-          '<div class="cnpj-mini-stat"><div class="m-l">Base pós-ISS</div><div class="m-v">' + cnpjMoney(p.taxes.basePosIss, hidden) + '</div>' + miniPrev(p.taxesPrevisto.basePosIss) + '</div>' +
           '<div class="cnpj-mini-stat"><div class="m-l">CBS (4,48%)</div><div class="m-v">' + cnpjMoney(p.taxes.cbs, hidden) + '</div>' + miniPrev(p.taxesPrevisto.cbs) + '</div>' +
           '<div class="cnpj-mini-stat"><div class="m-l">IBS (0,04%)</div><div class="m-v">' + cnpjMoney(p.taxes.ibs, hidden) + '</div>' + miniPrev(p.taxesPrevisto.ibs) + '</div>' +
+          '<div class="cnpj-mini-stat"><div class="m-l">Base pós-ISS</div><div class="m-v">' + cnpjMoney(p.taxes.basePosIss, hidden) + '</div>' + miniPrev(p.taxesPrevisto.basePosIss) + '</div>' +
           '<div class="cnpj-mini-stat tax"><div class="m-l">Impostos Nota</div><div class="m-v">' + cnpjMoney(p.taxes.totalImpostos, hidden) + '</div>' + miniPrev(p.taxesPrevisto.totalImpostos) + '</div>' +
           '<div class="cnpj-mini-stat net"><div class="m-l">Líquido Nota</div><div class="m-v">Real: ' + cnpjMoney(p.taxes.liquido, hidden) + '</div>' + (hasPrev ? '<div class="m-p" style="color:var(--success-ink);">Prev: ' + cnpjMoney(p.taxesPrevisto.liquido, hidden) + '</div>' : '') + '</div>' +
         '</div>' +

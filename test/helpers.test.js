@@ -1870,7 +1870,16 @@ describe('CNPJ Técnico — Impostos 2027+, Receita Saúde, Contas e Relatório 
     assert.ok(html.includes('var _cnpjPeriodInitialized = false;'), 'mês inicial respeita mês corrente em 2027+');
     assert.ok(html.includes('event.preventDefault(); event.stopPropagation(); copyCnpjPatientCpf('), 'botão copiar CPF evita toggle acidental do checkbox do label');
     assert.ok(html.includes('.cnpj-add-exp-grid'), 'grade responsiva de adição de gastos com altura uniforme');
-    assert.ok(html.includes('grid-template-columns: repeat(2, minmax(0, 1fr));'), 'caixinhas dos pacientes adaptam para 2 colunas no celular estreito');
+    const gridPos = html.indexOf('<div class="cnpj-patient-grid">');
+    const gridSlice = html.slice(gridPos, gridPos + 1200);
+    assert.ok(
+      gridSlice.indexOf('ISS (2%)') < gridSlice.indexOf('CBS (4,48%)') &&
+      gridSlice.indexOf('CBS (4,48%)') < gridSlice.indexOf('IBS (0,04%)') &&
+      gridSlice.indexOf('IBS (0,04%)') < gridSlice.indexOf('Base pós-ISS') &&
+      gridSlice.indexOf('Base pós-ISS') < gridSlice.indexOf('Impostos Nota') &&
+      gridSlice.indexOf('Impostos Nota') < gridSlice.indexOf('Líquido Nota'),
+      'ordem das caixinhas: linha 1 (ISS, CBS, IBS) e linha 2 (Base pós-ISS, Impostos Nota, Líquido Nota)'
+    );
     assert.ok(html.includes('CONSOLIDADO ANUAL CNPJ TÉCNICO'), 'copyCnpjReportSummary suporta modo anual');
   });
 });

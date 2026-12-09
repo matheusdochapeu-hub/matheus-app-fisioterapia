@@ -1,7 +1,33 @@
 # Memória de Atualizações — App Fisioterapia (`matheus-app-fisioterapia`)
 
 Data da consolidação: `09/12/2026`  
-Versão do Service Worker: `atend-v81` (`sw.js`)
+Versão do Service Worker: `atend-v82` (`sw.js`)
+
+---
+
+## 39. Aba Dedicada "CNPJ Técnico" — Impostos 2027+, Receita Saúde, Contas da Scarlet & Relatório (`v82`)
+- **Entrada na Aba Financeiro:** Botão em destaque `🏛️ CNPJ Técnico (2027+)` (`#btnCnpjTecnicoAction`) na barra de ações do Financeiro, abrindo a tela dedicada `#tabCnpjTecnicoView` com navegação mensal separada e botão de retorno ao Financeiro.
+- **Competência Mensal a partir de Janeiro/2027:** O seletor inicia em `Janeiro de 2027` (base de atendimentos `Dezembro de 2026`); `Fevereiro de 2027` lê `Janeiro de 2027` e assim sucessivamente.
+- **1. INSS Contribuinte Individual (11%):**
+  - Calcula `11%` sobre o salário mínimo (base inicial 2027 de `R$ 1.744,00` -> `R$ 191,84`), com vencimento todo dia 15 (indicando ajuste para próximo dia útil quando cair em fim de semana).
+  - **Motor automático de Janeiro:** a partir de Janeiro de cada ano, busca automaticamente o salário mínimo reajustado nas APIs oficiais (**Banco Central SGS 1619** com fallback **IPEA Data `MTE12_SALMIN12`**), permitindo também busca manual e edição livre.
+  - Botão por mês para marcar/desmarcar o INSS como pago (`toggleCnpjInssPaid`).
+- **2 & 3. ISS Ribeirão Preto (2%) + CBS (4,48%) e IBS (0,04%):**
+  - Para cada paciente atendido no mês base, consolida os atendimentos efetivamente pagos (`Pago`), calcula `ISS = 2%`, desconta o ISS da base (`saldo pós-ISS`) e aplica `CBS = 4,48%` e `IBS = 0,04%` sobre o valor restante.
+  - Exibe paralelamente o **Consolidado (Pago)** e o **Previsto no Mês** (incluindo pendentes e agendados).
+- **4 & 6. Subtotais por Paciente e Seleção de Lançamento:**
+  - Apresenta nota por nota (paciente por paciente) com ISS, base pós-ISS, CBS, IBS, total de impostos e líquido da nota.
+  - Checkbox por paciente permite desmarcar pacientes cujo imposto não foi lançado no mês, recalculando instantaneamente o total de impostos a pagar e o valor líquido final.
+- **5. Sub-aba Receita Saúde:**
+  - Lista os pacientes do mês base com nome completo, CPF/documento (com cópia rápida), valor pago e checkbox individual para controlar quem já foi lançado no aplicativo Receita Saúde, com barra de progresso.
+- **7. Sub-aba Contas & Sobra da Scarlet + Relatório Exclusivo:**
+  - Contas fixas pré-configuradas por mês e editáveis: **Psicóloga** (`R$ 600,00` padrão) e **Aporte no Tesouro** (`R$ 100,00` padrão), ambas com checkbox de pagamento e campo editável.
+  - Permite lançar, editar, marcar como pagos e excluir **outros gastos** no mês.
+  - Exibe o demonstrativo em cascata mostrando exatamente **quanto do faturamento sobra no final** após impostos e contas.
+  - Sub-aba **Relatório** exclusiva de impostos e contas da Scarlet (visão mensal e consolidado anual), com exportação em **PDF limpo** (`exportCnpjReportPDF`) e cópia de resumo.
+- **Persistência & Sincronização:** Salvo instantaneamente no dispositivo (`ft_cnpj_tecnico_v1`) com sincronização opcional em nuvem na aba `CnpjTecnico` via `Code.gs` (`save_cnpj_tecnico`).
+- **Escopo:** Aplicado exclusivamente ao app privado `matheus-app-fisioterapia` (não replicado no `fisioflow`).
+- **Service Worker & Testes:** `atend-v82`, 131 testes automatizados aprovados (`node --test test/*.test.js`).
 
 ---
 

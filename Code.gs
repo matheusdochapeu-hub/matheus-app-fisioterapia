@@ -17,6 +17,7 @@ var SHEET_PAC = 'Pacientes';
 var SHEET_EVO = 'Evolucoes';
 var SHEET_AGEND = 'Agendamentos';
 var SHEET_CONFIG = 'Configuracoes';
+var SHEET_CNPJ = 'CnpjTecnico';
 
 var ATEND_HEADERS = ['ID', 'Paciente', 'Data', 'Hora', 'Valor', 'Status', 'DataPagamento', 'Latitude', 'Longitude', 'CriadoEm'];
 var PAC_HEADERS = [
@@ -31,6 +32,7 @@ var AGEND_HEADERS = [
   'Valor', 'Status', 'Observacao', 'CalendarEventId', 'CalendarId', 'AtendimentoId', 'CriadoEm'
 ];
 var CONFIG_HEADERS = ['Chave', 'Valor', 'Descricao', 'AtualizadoEm'];
+var CNPJ_HEADERS = ['Chave', 'Valor', 'AtualizadoEm'];
 
 function ensureHeaders_(sheet, expectedHeaders) {
   if (sheet.getLastRow() === 0) {
@@ -66,6 +68,7 @@ function getAtendSheet_() { return getSheet_(SHEET_ATEND, ATEND_HEADERS); }
 function getPacSheet_()   { return getSheet_(SHEET_PAC, PAC_HEADERS); }
 function getEvoSheet_()   { return getSheet_(SHEET_EVO, EVO_HEADERS); }
 function getAgendSheet_() { return getSheet_(SHEET_AGEND, AGEND_HEADERS); }
+function getCnpjSheet_()  { return getSheet_(SHEET_CNPJ, CNPJ_HEADERS); }
 
 /** Remove automaticamente da planilha abas desnecessárias (ex.: Exercícios e Rotinas) */
 function cleanupUnusedSheets_() {
@@ -1010,6 +1013,7 @@ function doGet(e) {
     rotinas: [],
     agendamentos: sheetToObjects_(getAgendSheet_()),
     config: sheetToObjects_(getConfigSheet_()),
+    cnpjTecnico: sheetToObjects_(getCnpjSheet_()),
     organizer: APP_ORGANIZER_EMAIL
   };
   var json = JSON.stringify(result);
@@ -1614,6 +1618,31 @@ function doPost(e) {
           ]);
           result.entryId = body.id;
         }
+      }
+
+    } else if (body.action === 'save_cnpj_tecnico') {
+      var chave = String(body.chave || '').trim();
+      if (!chave) {
+        result.success = false;
+        result.error = 'Chave obrigatória para save_cnpj_tecnico.';
+      } else {
+        var cnpjSheet = getCnpjSheet_();
+        var cData = cnpjSheet.getDataRange().getValues();
+        var valStr = typeof body.valor === 'string' ? body.valor : JSON.stringify(body.valor || {});
+        var tsStr = body.atualizadoEm || new Date().toISOString();
+        var foundRow = -1;
+        for (var ci = 1; ci < cData.length; ci++) {
+          if (String(cData[ci][0]) === chave) {
+            foundRow = ci + 1;
+            break;
+          }
+        }
+        if (foundRow > 0) {
+          cnpjSheet.getRange(foundRow, 1, 1, 3).setValues([[chave, valStr, tsStr]]);
+        } else {
+          cnpjSheet.appendRow([chave, valStr, tsStr]);
+        }
+        result.chave = chave;
       }
 
     } else if (body.action === 'bulk_import') {

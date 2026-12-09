@@ -1662,3 +1662,182 @@ describe('Agenda exibe atendimentos realizados sem agendamento prévio (ex.: Ago
     assert.ok(html.includes('openEditEntry(\\\'\'+sc._entryId+\'\\\')'), 'editar item projetado abre openEditEntry');
   });
 });
+
+describe('CNPJ Técnico — Impostos 2027+, Receita Saúde, Contas e Relatório (v82)', () => {
+  const vm = require('node:vm');
+  const codeGs = fs.readFileSync(path.join(__dirname, '../Code.gs'), 'utf-8');
+
+  function loadCnpjSandbox() {
+    const startIdx = html.indexOf('var CNPJ_STORAGE_KEY =');
+    const endIdx = html.indexOf('async function init(){');
+    assert.ok(startIdx > 0 && endIdx > startIdx, 'bloco CNPJ Técnico presente antes de init()');
+    const block = html.slice(startIdx, endIdx);
+    const sandbox = {
+      parseValor,
+      isDuplicateEntry: (e) => !!e._dup,
+      entries: [],
+      schedules: [],
+      patients: [],
+      localStorage: {
+        _data: {},
+        getItem(k) { return Object.prototype.hasOwnProperty.call(this._data, k) ? this._data[k] : null; },
+        setItem(k, v) { this._data[k] = String(v); },
+        removeItem(k) { delete this._data[k]; }
+      }
+    };
+    vm.createContext(sandbox);
+    vm.runInContext(block, sandbox);
+    return sandbox;
+  }
+
+  test('botão CNPJ Técnico e aba dedicada existem na UI do Financeiro', () => {
+    assert.ok(html.includes('id="btnCnpjTecnicoAction"'), 'botão CNPJ Técnico presente na aba Financeiro');
+    assert.ok(html.includes('id="tabCnpjTecnicoView"'), 'view dedicada do CNPJ Técnico presente');
+    assert.ok(html.includes('id="cnpjSubBtnReceita"'), 'sub-aba Receita Saúde presente');
+    assert.ok(html.includes('id="cnpjSubBtnContas"'), 'sub-aba Contas & Sobra presente');
+    assert.ok(html.includes('id="cnpjSubBtnRelatorio"'), 'sub-aba Relatório presente');
+    assert.ok(codeGs.includes("body.action === 'save_cnpj_tecnico'"), 'Code.gs suporta sync opcional save_cnpj_tecnico');
+  });
+
+  test('competência funciona a partir de Janeiro/2027 (Dez/2026 -> Jan/2027, Jan/2027 -> Fev/2027)', () => {
+    const sb = loadCnpjSandbox();
+    const clamped = sb.clampCnpjTaxPeriod(2026, 11); // Dez/2026
+    assert.equal(clamped.year, 2027);
+    assert.equal(clamped.month, 0); // Janeiro/2027
+
+    const compJan27 = sb.getCnpjCompetencePeriod(2027, 0);
+    assert.equal(compJan27.year, 2026);
+    assert.equal(compJan27.month, 11); // Dezembro/2026
+
+    const compFev27 = sb.getCnpjCompetencePeriod(2027, 1);
+    assert.equal(compFev27.year, 2027);
+    assert.equal(compFev27.month, 0); // Janeiro/2027
+
+    const compJan28 = sb.getCnpjCompetencePeriod(2028, 0);
+    assert.equal(compJan28.year, 2027);
+    assert.equal(compJan28.month, 11); // Dezembro/2027
+  });
+
+  test('INSS 11% sobre salário mínimo 2027 (R$ 1.744,00) e vencimento dia 15', () => {
+    const sb = loadCnpjSandbox();
+    const rec2027 = sb.getCnpjMinWageRecord(2027, { minWages: {}, months: {} });
+    assert.equal(rec2027.valor, 1744.00);
+
+    const inss = sb.computeCnpjInss(1744.00);
+    assert.equal(inss.aliquota, 11);
+    assert.equal(inss.valor, 191.84);
+
+    const due = sb.getCnpjInssDueDate(2027, 0); // 15/01/2027 (sexta-feira)
+    assert.equal(due.br, '15/01/2027');
+    assert.equal(due.isWeekendShift, false);
+  });
+
+  test('motor do salário mínimo extrai corretamente BCB/IPEA e dispara apenas a partir de Janeiro do ano alvo', () => {
+    const sb = loadCnpjSandbox();
+    const bcb = sb.extractMinimumWageFromBcb([
+      { data: '01/12/2026', valor: '1621.00' },
+      { data: '01/01/2027', valor: '1744.00' }
+    ], 2027);
+    assert.deepEqual({ valor: bcb.valor, dataRef: bcb.dataRef }, { valor: 1744, dataRef: '01/01/2027' });
+
+    const ipea = sb.extractMinimumWageFromIpea({
+      value: [{ VALDATA: '2027-01-01T00:00:00-03:00', VALVALOR: 1744.0 }]
+    }, 2027);
+    assert.deepEqual({ valor: ipea.valor, dataRef: ipea.dataRef }, { valor: 1744, dataRef: '2027-01-01' });
+
+    // Em Dez/2026 ainda não dispara para 2027; em Jan/2027 dispara
+    assert.equal(sb.shouldAutoFetchMinWage(2027, null, new Date(2026, 11, 9)), false);
+    assert.equal(sb.shouldAutoFetchMinWage(2027, null, new Date(2027, 0, 2)), true);
+    // Se já oficial ou manual, não refaz busca automática
+    assert.equal(sb.shouldAutoFetchMinWage(2027, { oficial: true }, new Date(2027, 0, 2)), false);
+    assert.equal(sb.shouldAutoFetchMinWage(2027, { manual: true }, new Date(2027, 0, 2)), false);
+  });
+
+  test('cálculo em cascata por paciente: ISS 2% -> saldo pós-ISS -> CBS 4,48% e IBS 0,04%', () => {
+    const sb = loadCnpjSandbox();
+    const tx = sb.computeCnpjPatientTaxes(1000.00);
+    assert.equal(tx.bruto, 1000.00);
+    assert.equal(tx.iss, 20.00);         // 2% de 1000
+    assert.equal(tx.basePosIss, 980.00); // 1000 - 20
+    assert.equal(tx.cbs, 43.90);         // 4,48% de 980 = 43.904 -> 43.90
+    assert.equal(tx.ibs, 0.39);          // 0,04% de 980 = 0.392 -> 0.39
+    assert.equal(tx.totalImpostos, 64.29);
+    assert.equal(tx.liquido, 935.71);
+  });
+
+  test('snapshot completo: 7 pacientes atendidos, 1 desmarcado, Receita Saúde, Psicóloga/Tesouro + gasto extra e Sobra Final', () => {
+    const sb = loadCnpjSandbox();
+    const pats = [
+      { id: 'p1', nome: 'Paciente Um', documento: '111.111.111-11' },
+      { id: 'p2', nome: 'Paciente Dois', documento: '222.222.222-22' },
+      { id: 'p3', nome: 'Paciente Tres' }
+    ];
+    const ents = [
+      // Competência Dezembro/2026 (entra na apuração de Janeiro/2027)
+      { id: 'e1', nome: 'Paciente Um', data: '2026-12-03', valor: 500, status: 'Pago' },
+      { id: 'e2', nome: 'Paciente Um', data: '2026-12-10', valor: 500, status: 'Pago' },
+      { id: 'e3', nome: 'Paciente Dois', data: '2026-12-05', valor: 800, status: 'Pago' },
+      { id: 'e4', nome: 'Paciente Tres', data: '2026-12-08', valor: 400, status: 'Pago' },
+      { id: 'e5', nome: 'Paciente Tres', data: '2026-12-15', valor: 200, status: 'Pendente' }, // entra só no previsto
+      // Atendimento de Novembro/2026 NÃO deve entrar na apuração de Janeiro/2027
+      { id: 'e_old', nome: 'Paciente Um', data: '2026-11-20', valor: 999, status: 'Pago' }
+    ];
+    const scheds = [
+      { id: 'sc1', pacienteId: 'p2', pacienteNome: 'Paciente Dois', data: '2026-12-22', valor: 200, status: 'Agendado' }
+    ];
+
+    // Estado: Paciente Tres desmarcado dos impostos; Paciente Um marcado no Receita Saúde;
+    // Psicóloga (650 pago), Tesouro (150 pendente) e 1 outro gasto (100 pago)
+    const state = {
+      inss: { pago: true, pagoEm: '2027-01-10' },
+      excludedPatients: { p3: true },
+      receitaSaude: { p1: { launched: true, launchedAt: '2027-01-05' } },
+      despesasFixas: {
+        psicologa: { id: 'fix_psicologa', nome: 'Psicóloga', valor: 650, pago: true, pagoEm: '2027-01-04' },
+        tesouro: { id: 'fix_tesouro', nome: 'Aporte no Tesouro', valor: 150, pago: false, pagoEm: '' }
+      },
+      outrosGastos: [
+        { id: 'exp1', nome: 'Material Fisio', valor: 100, pago: true, pagoEm: '2027-01-06' }
+      ]
+    };
+
+    const snap = sb.buildCnpjMonthSnapshot(2027, 0, ents, scheds, pats, state, 1744.00);
+
+    assert.equal(snap.compYear, 2026);
+    assert.equal(snap.compMonth, 11);
+    assert.equal(snap.counts.totalPacientes, 3);
+    assert.equal(snap.counts.selectedPatients, 2);
+    assert.equal(snap.counts.excludedPatients, 1);
+    assert.equal(snap.counts.receitaLaunched, 1);
+
+    // Recebido geral = 1000 + 800 + 400 = 2200; Base selecionada = 1000 + 800 = 1800
+    assert.equal(snap.totals.totalRecebidoGeral, 2200.00);
+    assert.equal(snap.totals.totalRecebidoSelecionado, 1800.00);
+    assert.equal(snap.totals.totalRecebidoExcluido, 400.00);
+
+    // Previsto selecionado = p1 (1000) + p2 (800 pago + 200 agendado = 1000) = 2000
+    assert.equal(snap.totals.totalPrevistoSelecionado, 2000.00);
+    // Previsto geral = 1000 + 1000 + (400+200) = 2600
+    assert.equal(snap.totals.totalPrevistoGeral, 2600.00);
+
+    // Impostos selecionados: p1 (1000 -> ISS 20, CBS 43.90, IBS 0.39 = 64.29) + p2 (800 -> ISS 16, base 784, CBS 35.12, IBS 0.31 = 51.43)
+    assert.equal(snap.totals.totalIss, 36.00);
+    assert.equal(snap.totals.totalCbs, 79.02);
+    assert.equal(snap.totals.totalIbs, 0.70);
+    assert.equal(snap.totals.totalImpostosNotas, 115.72);
+    assert.equal(snap.inss.valor, 191.84);
+    assert.equal(snap.inss.pago, true);
+    assert.equal(snap.totals.totalImpostosGeral, 307.56);
+
+    // Líquido após impostos = 2200 - 307.56 = 1892.44
+    assert.equal(snap.totals.liquidoAposImpostos, 1892.44);
+
+    // Contas = 650 + 150 + 100 = 900 (pagas = 750, pendentes = 150)
+    assert.equal(snap.totals.totalDespesas, 900.00);
+    assert.equal(snap.totals.totalDespesasPagas, 750.00);
+    assert.equal(snap.totals.totalDespesasPendentes, 150.00);
+
+    // Sobra Final = 1892.44 - 900 = 992.44
+    assert.equal(snap.totals.sobraFinal, 992.44);
+  });
+});

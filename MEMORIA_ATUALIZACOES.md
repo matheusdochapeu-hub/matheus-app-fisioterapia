@@ -1,7 +1,47 @@
 # Memória de Atualizações — App Fisioterapia (`matheus-app-fisioterapia`)
 
 Data da consolidação: `09/12/2026`  
-Versão do Service Worker: `atend-v88` (`sw.js`)
+Versão do Service Worker: `atend-v100` (`sw.js`)
+
+---
+
+## 45. Correção da Alíquota Efetiva da CBS para 4,2% (`v100`)
+- **Alíquota CBS atualizada:** De `4,48%` para **`4,2%`** (`0.042` = 40% da alíquota padrão de 10,5%, com redução de 60% para saúde/fisioterapia) em `CNPJ_TAX_RATES`, `computeCnpjPatientTaxes`, tabelas, cards por paciente, resumos, relatório anual, cópia de resumo e exportação em PDF.
+
+---
+
+## 44. Aba Carteira (Nubank Fixo, Gastos Recorrentes, Rendas Extras) & UX do Relatório Anual (`v96`–`v99`)
+- **Controles de Gastos (`v96`):** Removido `(Editáveis)` do título de `Gastos Fixos da Scarlet`, adicionado botão `✎` para editar nome do gasto, botão pílula alternável `○ Pago / ✓ Pago` e campo compacto e discreto de data de vencimento (`Venc.`).
+- **Previsto antes do Real em todo o CNPJ Técnico (`v97`):** Coluna `Previsto no Mês` antes de `Consolidado (Pago)` na tabela de tributos, `Prev:` acima de `Real:` nos cards por paciente e no `Total Final`.
+- **UX do Relatório Anual (`v98`):** Tabela `.cnpj-annual-table` com larguras proporcionais fixas (`Mês`, `Recebido`, `Impostos`, `Contas`, `Sobra`) para caber inteira no celular e desktop, além de resumo anual completo com soma de todas as colunas e detalhamento por conta/gasto.
+- **Aba `Carteira` (`v99`):**
+  - Sub-aba `Contas & Sobra` renomeada para **`Carteira`**.
+  - **Nubank** adicionado como gasto fixo padrão com valor inicial `R$ 0,00`.
+  - **Outros Gastos do Mês** pergunta se o gasto é **recorrente** (`#cnpjNewExpRecurrent`), replicando automaticamente nos próximos meses (com opção de cancelar apenas no mês ou parar de repetir).
+  - Novo card **`Outros Ganhos / Rendas Extras`** (`outrosGanhos`) com toggle `Recebido`, data e recorrência opcional — **sem afetar impostos, Receita Saúde ou atendimentos**, atualizando exclusivamente o panorama da **Carteira** (`sobraCarteiraReal` e `sobraCarteiraPrevista`).
+
+---
+
+## 43. CNPJ Técnico (Previsto acima do Real, Labels Limpos, Carrossel nas Sub-abas) & Responsável/Pagador (`v92`–`v95`)
+- **Previsto acima do Real (`v92`):** Bloco `Previsto (Realizado + Agendado)` exibido acima do bloco `Real (Efetivamente Pago)` nas sub-abas `Impostos` e `Contas & Sobra`.
+- **Rótulos de Tributos Simplificados (`v93`):** Removidos textos explicativos entre parênteses (`Saldo após ISS`, `CBS (4,48%)`, `IBS (0,04%)`) mantendo apenas a porcentagem.
+- **Carrossel / Swipe entre sub-abas do CNPJ Técnico (`v94`):** Navegação por arrasto horizontal (`#cnpjCarouselViewport` / `#cnpjContentRoot`) entre `Impostos ↔ Receita Saúde ↔ Contas & Sobra ↔ Relatório` com animação direcional e resistência elástica nas pontas.
+- **Responsável pelo Pagamento (Pagador) (`v95`):**
+  - Caixa de seleção `Possui responsável pelo pagamento (pagador)` (`#pFormHasResponsavel`) na Ficha do Paciente que expande/oculta os campos `Nome do responsável` (`#pFormRespNome`) e `CPF do responsável` (`#pFormRespCpf`), também incluídos no PDF da ficha e persistidos em `Code.gs` (`ResponsavelPagamento`, `ResponsavelCpf`).
+  - Sub-aba **Receita Saúde** exibe o nome do responsável e botão de cópia rápida do CPF do responsável (`📋 CPF Responsável: ...`), além de atalho `+ Responsável` para abrir a ficha direto quando ainda não há pagador cadastrado.
+
+---
+
+## 42. Reajuste com Data de Início / Vigência Futura (`v91`)
+- **Botão e seletor de data no modal `Reajuste de Valor da Sessão`:**
+  - Adicionado botão `📅 Selecionar data` (`#adjDatePickerBtn` -> `openAdjDatePicker()`) integrado ao campo `<input type="date" id="adjEffectiveDate">` com aviso contextual em tempo real (`#adjDateHint`).
+  - Aceita datas futuras, data atual ou datas de referência anteriores.
+- **Vigência respeitada em todo o aplicativo (sem afetar atendimentos anteriores):**
+  - Quando a data escolhida é **futura**, `p.valorPadrao` (valor da sessão e aba **Pacientes**) **não** é alterado antecipadamente — o reajuste fica agendado (`reajusteData`, `reajusteValor`) com opção de cancelamento e só altera `valorPadrao` automaticamente na data de início (`applyDuePriceAdjustments()`).
+  - Atendimentos anteriores à data permanecem intactos; novos atendimentos, agendamentos (individuais e escala em lote), auto-check-in via Evoluções, previsões financeiras/CNPJ e `getScheduleEffectiveValor()` aplicam `getPatientValorForDate(p, data)` (respeitando também `valorAnterior` / `valorAnteriorAte` em lançamentos retroativos).
+- **Persistência em `Code.gs` + Local:**
+  - Adicionadas colunas `ReajusteData`, `ReajusteValor`, `ValorAnterior` e `ValorAnteriorAte` em `PAC_HEADERS`, `formatCellValue_`, `create_patient` e `update_patient`, com fallback local automático caso o Apps Script ainda não tenha sido reimplantado.
+- **Service Worker & Testes:** `atend-v91`, todos os testes automatizados aprovados (`test/helpers.test.js` + `test/postaction.test.js`).
 
 ---
 

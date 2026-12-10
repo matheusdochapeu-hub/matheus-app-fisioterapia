@@ -203,6 +203,17 @@
   .adj-input.adj-new-input{width:92px;text-align:right;}
   .adj-input.adj-new-input:disabled{opacity:.55;background:var(--bg);}
   .adj-row-btn{background:var(--primary-soft);border:1px solid var(--primary);color:var(--primary-deep);border-radius:8px;padding:5px 9px;font-size:11px;font-weight:700;cursor:pointer;}
+  .adj-date-card{margin:10px 0 8px;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-sm);}
+  .adj-date-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+  .adj-date-picker-wrap{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+  .adj-date-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:1px solid var(--primary);background:var(--primary-soft);color:var(--primary-deep);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;width:auto;}
+  .adj-date-btn:active{transform:scale(.97);}
+  .adj-date-input{width:auto;min-width:142px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;font-family:'IBM Plex Mono',monospace;font-size:12.5px;background:var(--surface);color:var(--ink);}
+  .adj-date-hint{margin-top:6px;font-size:11.5px;line-height:1.4;color:var(--ink-soft);}
+  .adj-date-hint.future{color:var(--primary-deep);font-weight:600;}
+  .adj-sched-pill{display:inline-flex;align-items:center;gap:4px;margin-top:3px;padding:2px 6px;border-radius:999px;font-size:10px;font-weight:600;background:var(--accent-soft);color:var(--accent-ink);border:1px solid var(--accent-line);white-space:nowrap;}
+  .adj-sched-cancel{background:none;border:none;color:var(--danger);font-weight:700;cursor:pointer;padding:0 3px;font-size:11px;line-height:1;width:auto;}
+  .p-tag.reajuste{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-ink);}
 
   .month-nav{
     display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;
@@ -874,6 +885,18 @@
     from{transform:translate3d(-36px, 0, 0);opacity:0.3;}
     to{transform:translate3d(0, 0, 0);opacity:1;}
   }
+  .cnpj-carousel-viewport{
+    width:100%;overflow:hidden;position:relative;touch-action:pan-y pinch-zoom;
+  }
+  .cnpj-carousel-panel{
+    width:100%;box-sizing:border-box;will-change:transform, opacity;
+  }
+  .cnpj-carousel-panel.swipe-in-right{
+    animation:tabCarouselInRight 0.28s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+  }
+  .cnpj-carousel-panel.swipe-in-left{
+    animation:tabCarouselInLeft 0.28s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+  }
 
 
   /* Formato Padronizado de Botões em Pílula (Pill Action Buttons) */
@@ -1418,6 +1441,45 @@
     color: var(--primary-deep);
     padding-top: 10px;
   }
+  .cnpj-annual-table {
+    width: 100%;
+    table-layout: fixed;
+  }
+  .cnpj-annual-table th:nth-child(1),
+  .cnpj-annual-table td:nth-child(1) { width: 13%; white-space: nowrap; }
+  .cnpj-annual-table th:nth-child(2),
+  .cnpj-annual-table td:nth-child(2) { width: 22%; }
+  .cnpj-annual-table th:nth-child(3),
+  .cnpj-annual-table td:nth-child(3) { width: 21%; }
+  .cnpj-annual-table th:nth-child(4),
+  .cnpj-annual-table td:nth-child(4) { width: 21%; }
+  .cnpj-annual-table th:nth-child(5),
+  .cnpj-annual-table td:nth-child(5) { width: 23%; }
+  .cnpj-annual-table th {
+    font-size: clamp(8.5px, 2.3vw, 10px);
+    padding: 6px 2px;
+    letter-spacing: .1px;
+  }
+  .cnpj-annual-table td {
+    font-size: clamp(9px, 2.6vw, 12px);
+    padding: 7px 2px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.25px;
+  }
+  @media (min-width: 540px) {
+    .cnpj-annual-table th,
+    .cnpj-annual-table td {
+      padding: 8px 6px;
+      letter-spacing: 0;
+    }
+  }
+  .cnpj-subtotal-line.sub-item {
+    font-size: 11px;
+    color: var(--ink-soft);
+    padding-left: 12px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
   .cnpj-patient-card {
     border: 1px solid var(--line);
     border-radius: var(--radius-sm);
@@ -1595,6 +1657,87 @@
     min-height: 36px !important;
     line-height: 1.2 !important;
     box-sizing: border-box;
+  }
+  .cnpj-bill-name-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+  .cnpj-bill-edit-btn {
+    border: none;
+    background: transparent;
+    color: var(--ink-soft);
+    cursor: pointer;
+    padding: 2px 5px;
+    border-radius: 6px;
+    font-size: 12px;
+    line-height: 1;
+    width: auto;
+    flex-shrink: 0;
+    transition: background .15s ease, color .15s ease;
+  }
+  .cnpj-bill-edit-btn:hover,
+  .cnpj-bill-edit-btn:active {
+    background: var(--primary-soft);
+    color: var(--primary-deep);
+  }
+  .cnpj-paid-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink-soft);
+    font-size: 11px;
+    font-weight: 700;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    white-space: nowrap;
+    width: auto;
+    flex-shrink: 0;
+    transition: background .15s ease, border-color .15s ease, color .15s ease;
+  }
+  .cnpj-paid-toggle.paid {
+    background: var(--success);
+    border-color: var(--success);
+    color: #fff;
+  }
+  .cnpj-due-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+    font-size: 10.5px;
+    color: var(--ink-soft);
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: 0;
+    cursor: pointer;
+  }
+  .cnpj-due-inp {
+    width: auto !important;
+    min-width: 110px;
+    max-width: 126px;
+    height: 24px !important;
+    min-height: 24px !important;
+    padding: 1px 5px !important;
+    font-size: 10.5px !important;
+    font-family: 'IBM Plex Mono', monospace !important;
+    border: 1px dashed var(--line-strong) !important;
+    border-radius: 6px !important;
+    background: transparent !important;
+    color: var(--ink-soft) !important;
+    box-sizing: border-box;
+  }
+  .cnpj-due-inp:focus {
+    border-color: var(--primary) !important;
+    color: var(--ink) !important;
+    background: var(--surface) !important;
   }
   .cnpj-add-exp-grid {
     display: grid;
@@ -2128,14 +2271,16 @@
           <span>&#129658;</span><span>Receita Saúde</span>
         </button>
         <button type="button" id="cnpjSubBtnContas" class="cnpj-subtab" onclick="switchCnpjSubTab('contas')">
-          <span>&#128184;</span><span>Contas &amp; Sobra</span>
+          <span>&#128184;</span><span>Carteira</span>
         </button>
         <button type="button" id="cnpjSubBtnRelatorio" class="cnpj-subtab" onclick="switchCnpjSubTab('relatorio')">
           <span>&#128196;</span><span>Relatório</span>
         </button>
       </div>
 
-      <div id="cnpjContentRoot"></div>
+      <div id="cnpjCarouselViewport" class="cnpj-carousel-viewport">
+        <div id="cnpjContentRoot" class="cnpj-carousel-panel"></div>
+      </div>
     </div>
     <!-- Fecha tabsCarouselViewport -->
     </div>
@@ -2363,6 +2508,12 @@ function deduplicatePatientsList(list){
       if(!target.nomeFantasia && p.nomeFantasia) target.nomeFantasia = p.nomeFantasia;
       if(!target.telefone && p.telefone) target.telefone = p.telefone;
       if((target.valorPadrao === undefined || target.valorPadrao === '') && p.valorPadrao) target.valorPadrao = p.valorPadrao;
+      if(!target.reajusteData && p.reajusteData) target.reajusteData = p.reajusteData;
+      if(!target.reajusteValor && p.reajusteValor) target.reajusteValor = p.reajusteValor;
+      if(!target.valorAnterior && p.valorAnterior) target.valorAnterior = p.valorAnterior;
+      if(!target.valorAnteriorAte && p.valorAnteriorAte) target.valorAnteriorAte = p.valorAnteriorAte;
+      if(!target.responsavelPagamento && p.responsavelPagamento) target.responsavelPagamento = p.responsavelPagamento;
+      if(!target.responsavelCpf && p.responsavelCpf) target.responsavelCpf = p.responsavelCpf;
       if(!target.formaPagamento && p.formaPagamento) target.formaPagamento = p.formaPagamento;
       if(!target.endereco && p.endereco) target.endereco = p.endereco;
       if(!target.bairro && p.bairro) target.bairro = p.bairro;
@@ -2928,6 +3079,15 @@ async function loadData(opts){
       var pid = String(r.ID);
       var meta = getLocalPatientMeta(pid);
       var valPadrao = (r.ValorPadrao !== undefined && r.ValorPadrao !== '') ? parseValor(r.ValorPadrao) : parseValor(meta.valorPadrao);
+      var hasSheetReaj = Object.prototype.hasOwnProperty.call(r, 'ReajusteData');
+      var reajData = normalizeIsoDateStr(hasSheetReaj ? r.ReajusteData : meta.reajusteData);
+      var reajValNum = parseValor(hasSheetReaj ? r.ReajusteValor : meta.reajusteValor);
+      var hasSheetPrev = Object.prototype.hasOwnProperty.call(r, 'ValorAnterior');
+      var prevValNum = parseValor(hasSheetPrev ? r.ValorAnterior : meta.valorAnterior);
+      var prevAte = normalizeIsoDateStr(hasSheetPrev ? r.ValorAnteriorAte : meta.valorAnteriorAte);
+      var hasSheetResp = Object.prototype.hasOwnProperty.call(r, 'ResponsavelPagamento');
+      var respNome = hasSheetResp ? String(r.ResponsavelPagamento || '').trim() : String(meta.responsavelPagamento || '').trim();
+      var respCpf = hasSheetResp ? String(r.ResponsavelCpf || '').trim() : String(meta.responsavelCpf || '').trim();
       var savedArch = r.Arquivado || meta.arquivado || 'Não';
       var patientObj = {
         id: pid,
@@ -2936,6 +3096,12 @@ async function loadData(opts){
         oldNome: r.OldNome || meta.oldNome || '',
         telefone: r.Telefone || meta.telefone || '',
         valorPadrao: valPadrao > 0 ? valPadrao.toFixed(2) : '',
+        reajusteData: reajData || '',
+        reajusteValor: reajValNum > 0 ? reajValNum.toFixed(2) : '',
+        valorAnterior: prevValNum > 0 ? prevValNum.toFixed(2) : '',
+        valorAnteriorAte: prevAte || '',
+        responsavelPagamento: respNome,
+        responsavelCpf: respCpf,
         formaPagamento: r.FormaPagamento || meta.formaPagamento || '',
         endereco: r.Endereco || meta.endereco || '',
         bairro: r.Bairro || meta.bairro || '',
@@ -3117,6 +3283,7 @@ async function loadData(opts){
     schedules = Object.keys(schedMap).map(function(k){ return schedMap[k]; });
     saveLocalSchedules();
     reconcileSchedulesWithEntries();
+    applyDuePriceAdjustments();
 
     if(data.cnpjTecnico && typeof mergeRemoteCnpjTecnicoState === 'function'){
       mergeRemoteCnpjTecnicoState(data.cnpjTecnico);
@@ -3223,6 +3390,7 @@ function loadLocalDataSnapshot(){
 
     if(entries.length > 0 || patients.length > 0 || schedules.length > 0){
       reconcileSchedulesWithEntries();
+      applyDuePriceAdjustments(null, true);
       populatePatientFilter();
       populateEvolutionsFilters();
       populateAgendaFilters();
@@ -3266,13 +3434,56 @@ function scheduleMatchesPatient(sc, pObj){
   return false;
 }
 
-/* Valor efetivo do agendamento (usa valor do agendamento ou valorPadrao da ficha do paciente) */
+/* Normaliza string ISO de data para YYYY-MM-DD (vazio se inválida) */
+function normalizeIsoDateStr(v){
+  if(!v) return '';
+  var s = String(v).trim().slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';
+}
+
+/* Retorna o valor da sessão vigente do paciente para uma data específica (YYYY-MM-DD).
+   - Atendimentos anteriores à data de vigência não são afetados.
+   - A partir da data de vigência (inclusive), passa a valer o valor reajustado. */
+function getPatientValorForDate(p, dateStr, todayIsoOptional){
+  if(!p) return 0;
+  var baseVal = parseValor(p.valorPadrao);
+  var refDate = normalizeIsoDateStr(dateStr) || normalizeIsoDateStr(todayIsoOptional) || isoDate(new Date());
+  var rDate = normalizeIsoDateStr(p.reajusteData);
+  var rVal = parseValor(p.reajusteValor);
+  if(rDate && rVal > 0 && refDate >= rDate){
+    return rVal;
+  }
+  var prevAte = normalizeIsoDateStr(p.valorAnteriorAte);
+  var prevVal = parseValor(p.valorAnterior);
+  if(prevAte && prevVal > 0 && refDate < prevAte){
+    return prevVal;
+  }
+  return baseVal;
+}
+
+/* Valor efetivo do agendamento (respeita reajuste vigente a partir da data, preservando sessões anteriores e valores personalizados) */
 function getScheduleEffectiveValor(sc){
   if(!sc) return 0;
-  var v = parseValor(sc.valor);
-  if(v > 0) return v;
   var pObj = getSchedulePatientObj(sc);
-  return pObj ? parseValor(pObj.valorPadrao) : 0;
+  var v = parseValor(sc.valor);
+  var scDate = normalizeIsoDateStr(sc.data);
+  if(pObj && (!sc.status || sc.status === 'Agendado') && !sc.atendimentoId){
+    var dateVal = getPatientValorForDate(pObj, scDate);
+    if(v <= 0) return dateVal;
+    var baseVal = parseValor(pObj.valorPadrao);
+    var rDate = normalizeIsoDateStr(pObj.reajusteData);
+    var rVal = parseValor(pObj.reajusteValor);
+    if(rDate && rVal > 0 && scDate && scDate >= rDate && Math.abs(v - baseVal) < 0.005){
+      return rVal;
+    }
+    var prevAte = normalizeIsoDateStr(pObj.valorAnteriorAte);
+    var prevVal = parseValor(pObj.valorAnterior);
+    if(prevAte && prevVal > 0 && scDate && scDate >= prevAte && Math.abs(v - prevVal) < 0.005 && dateVal > 0){
+      return dateVal;
+    }
+  }
+  if(v > 0) return v;
+  return pObj ? getPatientValorForDate(pObj, scDate) : 0;
 }
 
 /* Reconcilia agendamentos com lançamentos financeiros (evita duplicidades e mantém vínculo) */
@@ -3499,6 +3710,12 @@ function saveLocalPatientMeta(p){
       oldNome: p.oldNome || '',
       telefone: p.telefone || '',
       valorPadrao: p.valorPadrao !== undefined ? p.valorPadrao : '',
+      reajusteData: normalizeIsoDateStr(p.reajusteData),
+      reajusteValor: p.reajusteValor !== undefined ? p.reajusteValor : '',
+      valorAnterior: p.valorAnterior !== undefined ? p.valorAnterior : '',
+      valorAnteriorAte: normalizeIsoDateStr(p.valorAnteriorAte),
+      responsavelPagamento: p.responsavelPagamento || '',
+      responsavelCpf: p.responsavelCpf || '',
       formaPagamento: p.formaPagamento || '',
       endereco: p.endereco || '',
       bairro: p.bairro || '',
@@ -3545,7 +3762,14 @@ function renderSinglePatientCardHtml(p){
   var telDigits = onlyDigits(p.telefone);
   var waLink = telDigits ? '<a class="wa-chip" href="https://wa.me/55'+telDigits+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">WhatsApp &#128172;</a>' : '';
 
-  var priceTag = p.valorPadrao ? '<span class="p-tag price">'+formatMoney(parseValor(p.valorPadrao))+'</span>' : '';
+  var todayIso = isoDate(new Date());
+  var curDisplayVal = getPatientValorForDate(p, todayIso, todayIso);
+  var priceTag = curDisplayVal > 0 ? '<span class="p-tag price">'+formatMoney(curDisplayVal)+'</span>' : '';
+  var reajSchedDate = normalizeIsoDateStr(p.reajusteData);
+  var reajSchedVal = parseValor(p.reajusteValor);
+  var reajTag = (reajSchedDate && reajSchedVal > 0 && reajSchedDate > todayIso)
+    ? '<span class="p-tag reajuste" title="Reajuste agendado — passa a valer apenas a partir desta data">&#128197; '+formatMoney(reajSchedVal)+' em '+formatDateBR(reajSchedDate)+'</span>'
+    : '';
   var freqTag = p.frequenciaSemanal ? '<span class="p-tag freq">'+escapeHtml(p.frequenciaSemanal)+'</span>' : '';
   var tcleTag = p.tcle === 'Sim' ? '<span class="p-tag ok">TCLE &#10003;</span>' : '<span class="p-tag warn">TCLE Pendente</span>';
   var docTag = p.contrato === 'Sim' ? '<span class="p-tag ok">Contrato &#10003;</span>' : '<span class="p-tag warn">Contrato Pendente</span>';
@@ -3566,7 +3790,7 @@ function renderSinglePatientCardHtml(p){
           '<div class="p-card-name">'+escapeHtml(getPatientDisplayName(p))+'</div>' +
           '<span class="cascade-chevron '+(isOpen?'open':'')+'">&#9660;</span>' +
         '</div>' +
-        '<div class="p-tags-row">' + archTag + priceTag + freqTag + tcleTag + docTag + '</div>' +
+        '<div class="p-tags-row">' + archTag + priceTag + reajTag + freqTag + tcleTag + docTag + '</div>' +
         '<div class="p-sub-row">' +
           (p.telefone ? '<span>'+escapeHtml(p.telefone)+'</span>' : '<span>Sem telefone</span>') +
           waLink +
@@ -3798,6 +4022,12 @@ function openPatientForm(patientId){
         '<div>' +
           '<label>Valor da sessão</label>' +
           '<div class="money-field"><span class="prefix">R$</span><input id="pFormValor" type="number" inputmode="decimal" step="0.01" min="0" value="'+(p&&p.valorPadrao?parseValor(p.valorPadrao):'')+'" placeholder="0,00"></div>' +
+          ((p && normalizeIsoDateStr(p.reajusteData) && parseValor(p.reajusteValor) > 0 && normalizeIsoDateStr(p.reajusteData) > isoDate(new Date()))
+            ? '<div style="margin-top:6px;padding:6px 8px;background:var(--accent-soft);border:1px solid var(--accent-line);border-radius:var(--radius-xs);font-size:11px;color:var(--accent-ink);display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
+                '<span>&#128197; Reajuste agendado: <b>'+formatMoney(parseValor(p.reajusteValor))+'</b> a partir de <b>'+formatDateBR(normalizeIsoDateStr(p.reajusteData))+'</b></span>' +
+                '<button type="button" class="adj-sched-cancel" onclick="cancelScheduledPriceAdjust(\''+escapeHtml(p.id)+'\', true)" title="Cancelar reajuste agendado">Cancelar</button>' +
+              '</div>'
+            : '') +
         '</div>' +
         '<div>' +
           '<label>Forma de pagamento</label>' +
@@ -3808,6 +4038,24 @@ function openPatientForm(patientId){
             '<option value="Transferência" '+(p&&p.formaPagamento==='Transferência'?'selected':'')+'>Transferência</option>' +
             '<option value="Cartão" '+(p&&p.formaPagamento==='Cartão'?'selected':'')+'>Cartão</option>' +
           '</select>' +
+        '</div>' +
+      '</div>' +
+
+      '<label style="display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px 10px;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-xs);cursor:pointer;text-transform:none;letter-spacing:0;font-size:12px;font-weight:600;color:var(--ink);">' +
+        '<input type="checkbox" id="pFormHasResponsavel" '+(p&&(p.responsavelPagamento||p.responsavelCpf)?'checked':'')+' onchange="togglePatientResponsavelFields()" style="width:17px;height:17px;accent-color:var(--primary);margin:0;flex-shrink:0;">' +
+        '<span>Possui responsável pelo pagamento (pagador)</span>' +
+      '</label>' +
+      '<div id="pFormResponsavelBox" class="'+(p&&(p.responsavelPagamento||p.responsavelCpf)?'':'hidden')+'" style="margin-top:8px;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-xs);">' +
+        '<div style="font-size:11px;font-weight:700;color:var(--primary-deep);text-transform:uppercase;letter-spacing:.3px;margin-bottom:6px;">&#128179; Responsável pelo Pagamento (Pagador)</div>' +
+        '<div class="form-grid-2">' +
+          '<div>' +
+            '<label>Nome do responsável</label>' +
+            '<input id="pFormRespNome" value="'+escapeHtml(p?(p.responsavelPagamento||''):'')+'" placeholder="Nome completo do pagador">' +
+          '</div>' +
+          '<div>' +
+            '<label>CPF do responsável</label>' +
+            '<input id="pFormRespCpf" value="'+escapeHtml(p?(p.responsavelCpf||''):'')+'" placeholder="000.000.000-00" inputmode="numeric">' +
+          '</div>' +
         '</div>' +
       '</div>' +
 
@@ -3912,6 +4160,10 @@ function exportPatientFichaPDF(patientId){
 
   addField('Nome Completo', legalName);
   addField('CPF / RG', p.documento || 'Não informado');
+  if(p.responsavelPagamento || p.responsavelCpf){
+    addField('Responsável (Pagador)', p.responsavelPagamento || 'Não informado');
+    addField('CPF do Responsável', p.responsavelCpf || 'Não informado');
+  }
   addField('Data de Nascimento', p.dataNascimento ? formatDateBR(p.dataNascimento) : 'Não informada');
   addField('Telefone / WhatsApp', p.telefone || 'Não informado');
   addField('2º Contato / Familiar', p.contato02 || 'Não informado');
@@ -3968,6 +4220,13 @@ function removePatientPhotoPreview(){
   showToast('Foto removida.', 'ok');
 }
 
+function togglePatientResponsavelFields(){
+  var chk = document.getElementById('pFormHasResponsavel');
+  var box = document.getElementById('pFormResponsavelBox');
+  if(!chk || !box) return;
+  box.classList.toggle('hidden', !chk.checked);
+}
+
 async function submitPatientForm(existingId){
   var nomeFantasia = (document.getElementById('pFormNomeFantasia') ? document.getElementById('pFormNomeFantasia').value : '').trim();
   var nome = document.getElementById('pFormNome').value.trim();
@@ -3983,6 +4242,9 @@ async function submitPatientForm(existingId){
   var cidade = document.getElementById('pFormCidade').value.trim();
   var valor = document.getElementById('pFormValor').value;
   var pag = document.getElementById('pFormPagamento').value;
+  var hasResp = !!(document.getElementById('pFormHasResponsavel') && document.getElementById('pFormHasResponsavel').checked);
+  var respNome = hasResp && document.getElementById('pFormRespNome') ? document.getElementById('pFormRespNome').value.trim() : '';
+  var respCpf = hasResp && document.getElementById('pFormRespCpf') ? document.getElementById('pFormRespCpf').value.trim() : '';
   var freq = document.getElementById('pFormFreq').value;
   var tcle = document.getElementById('pFormTcle').value;
   var contrato = document.getElementById('pFormContrato').value;
@@ -4027,7 +4289,13 @@ async function submitPatientForm(existingId){
       patients[idx].endereco = endereco;
       patients[idx].bairro = bairro;
       patients[idx].cidade = cidade;
+      if(Math.abs(parseValor(oldData.valorPadrao) - parseValor(valor)) >= 0.005){
+        patients[idx].valorAnterior = '';
+        patients[idx].valorAnteriorAte = '';
+      }
       patients[idx].valorPadrao = valor;
+      patients[idx].responsavelPagamento = respNome;
+      patients[idx].responsavelCpf = respCpf;
       patients[idx].formaPagamento = pag;
       patients[idx].frequenciaSemanal = freq;
       patients[idx].tcle = tcle;
@@ -4056,6 +4324,7 @@ async function submitPatientForm(existingId){
       renderEvolutionsTab();
       renderAgendaTab();
       renderList();
+      if(typeof renderCnpjTecnicoTab === 'function' && currentTab === 'cnpjTecnico') renderCnpjTecnicoTab();
       saveLocalPatients();
       closeModal();
       showToast('Dados atualizados com sucesso.', 'ok');
@@ -4075,6 +4344,12 @@ async function submitPatientForm(existingId){
           bairro: bairro,
           cidade: cidade,
           valorPadrao: valor,
+          reajusteData: patients[idx].reajusteData || '',
+          reajusteValor: patients[idx].reajusteValor || '',
+          valorAnterior: patients[idx].valorAnterior || '',
+          valorAnteriorAte: patients[idx].valorAnteriorAte || '',
+          responsavelPagamento: respNome,
+          responsavelCpf: respCpf,
           formaPagamento: pag,
           frequenciaSemanal: freq,
           tcle: tcle,
@@ -4104,6 +4379,8 @@ async function submitPatientForm(existingId){
       bairro: bairro,
       cidade: cidade,
       valorPadrao: valor,
+      responsavelPagamento: respNome,
+      responsavelCpf: respCpf,
       formaPagamento: pag,
       frequenciaSemanal: freq,
       tcle: tcle,
@@ -4959,7 +5236,7 @@ function updateNewEvoScheduleUI(){
       '&#10003; Atendimento financeiro já lançado nesta data (' + (existingEntry.hora ? 'às ' + escapeHtml(existingEntry.hora) + ' · ' : '') + formatMoney(existingEntry.valor) + ').' +
     '</div>';
   } else {
-    var defVal = parseValor(p.valorPadrao);
+    var defVal = getPatientValorForDate(p, data);
     box.innerHTML = '<label style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-xs);cursor:pointer;margin:0;text-transform:none;letter-spacing:0;">' +
       '<input type="checkbox" id="newEvoAutoCheckinChk" data-sched-id="" style="width:16px;height:16px;accent-color:var(--primary);flex-shrink:0;">' +
       '<span style="font-size:12px;color:var(--ink);font-weight:500;">Lançar também esta sessão no Financeiro'+(defVal > 0 ? ' ('+formatMoney(defVal)+')' : '')+'</span>' +
@@ -5048,7 +5325,7 @@ async function submitNewEvolution(){
         nome: p.nome,
         data: data,
         hora: hora,
-        valor: parseValor(p.valorPadrao),
+        valor: getPatientValorForDate(p, data),
         status: 'Pendente',
         paymentDate: '',
         lat: '',
@@ -6117,7 +6394,7 @@ function renderList(){
 /* ============================================================
    REAJUSTE DE VALOR DA SESSÃO (inflação + 2,5%)
    ============================================================ */
-var priceAdjustState = { inflacao: 4.5, step: 5 };
+var priceAdjustState = { inflacao: 4.5, step: 5, effectiveDate: '' };
 
 function getPriceAdjustInflation(){
   try{
@@ -6138,19 +6415,151 @@ function computeAdjustedPrice(base, inflacaoPct, step){
   return { exato: exato, arredondado: Math.ceil(exato / s) * s, pct: pct };
 }
 
+/* Promove automaticamente reajustes agendados cuja data de vigência já chegou (hoje >= reajusteData).
+   Só então altera p.valorPadrao (usado na aba Pacientes) e atualiza agendamentos pendentes a partir da data. */
+function applyDuePriceAdjustments(todayIsoOptional, skipRemoteSync){
+  var today = normalizeIsoDateStr(todayIsoOptional) || isoDate(new Date());
+  if(!Array.isArray(patients) || patients.length === 0) return 0;
+  var promotedPatients = [];
+  var updatedSchedules = [];
+
+  for(var i = 0; i < patients.length; i++){
+    var p = patients[i];
+    if(!p) continue;
+    var rDate = normalizeIsoDateStr(p.reajusteData);
+    var rVal = parseValor(p.reajusteValor);
+    if(!rDate || rVal <= 0) continue;
+    if(today >= rDate){
+      var oldVal = parseValor(p.valorPadrao);
+      if(oldVal > 0 && Math.abs(oldVal - rVal) >= 0.005){
+        p.valorAnterior = oldVal.toFixed(2);
+        p.valorAnteriorAte = rDate;
+      }
+      p.valorPadrao = rVal.toFixed(2);
+      p.reajusteData = '';
+      p.reajusteValor = '';
+      saveLocalPatientMeta(p);
+      promotedPatients.push(p);
+
+      // Atualiza agendamentos pendentes (Agendado) a partir da data de vigência que ainda tinham o valor antigo
+      if(Array.isArray(schedules)){
+        for(var j = 0; j < schedules.length; j++){
+          var sc = schedules[j];
+          if(!sc || sc.atendimentoId || (sc.status && sc.status !== 'Agendado')) continue;
+          if(!scheduleMatchesPatient(sc, p)) continue;
+          var scDate = normalizeIsoDateStr(sc.data);
+          if(!scDate || scDate < rDate) continue;
+          var curScVal = parseValor(sc.valor);
+          if(curScVal <= 0 || (oldVal > 0 && Math.abs(curScVal - oldVal) < 0.005)){
+            sc.valor = rVal;
+            updatedSchedules.push({ sc: sc, p: p });
+          }
+        }
+      }
+    }
+  }
+
+  if(promotedPatients.length > 0){
+    saveLocalPatients();
+    if(updatedSchedules.length > 0) saveLocalSchedules();
+    if(!skipRemoteSync && typeof postAction === 'function'){
+      promotedPatients.forEach(function(p){
+        postAction({
+          action: 'update_patient',
+          id: p.id,
+          valorPadrao: p.valorPadrao,
+          reajusteData: '',
+          reajusteValor: '',
+          valorAnterior: p.valorAnterior || '',
+          valorAnteriorAte: p.valorAnteriorAte || ''
+        }).catch(function(err){ console.warn('Sync promoção de reajuste:', err); });
+      });
+      updatedSchedules.forEach(function(item){
+        var sc = item.sc, scP = item.p;
+        postAction(Object.assign({
+          action: 'update_schedule',
+          pacienteDisplay: getSchedulePatientDisplayName(sc),
+          telefone: scP ? (scP.telefone || '') : '',
+          endereco: scP ? [scP.endereco, scP.bairro, scP.cidade].filter(Boolean).join(', ') : ''
+        }, sc)).catch(function(err){ console.warn('Sync valor agendamento reajustado:', err); });
+      });
+    }
+  }
+  return promotedPatients.length;
+}
+
+function openAdjDatePicker(){
+  var inp = document.getElementById('adjEffectiveDate');
+  if(!inp) return;
+  try{
+    if(typeof inp.showPicker === 'function'){
+      inp.showPicker();
+      return;
+    }
+  }catch(e){}
+  inp.focus();
+  inp.click();
+}
+
+function getSelectedAdjEffectiveDate(){
+  var inp = document.getElementById('adjEffectiveDate');
+  var val = normalizeIsoDateStr(inp ? inp.value : '');
+  return val || isoDate(new Date());
+}
+
+function onAdjEffectiveDateChange(){
+  var today = isoDate(new Date());
+  var effDate = getSelectedAdjEffectiveDate();
+  priceAdjustState.effectiveDate = effDate;
+  var isFuture = effDate > today;
+
+  var hint = document.getElementById('adjDateHint');
+  if(hint){
+    if(isFuture){
+      hint.className = 'adj-date-hint future';
+      hint.innerHTML = '&#9203; <b>Data futura ('+formatDateBR(effDate)+'):</b> atendimentos anteriores não serão afetados. O valor da sessão e a aba Pacientes só serão alterados a partir de <b>'+formatDateBR(effDate)+'</b>.';
+    } else if(effDate === today){
+      hint.className = 'adj-date-hint';
+      hint.innerHTML = '&#10003; <b>Vigência imediata ('+formatDateBR(effDate)+'):</b> aplica agora para sessões a partir de hoje. Atendimentos anteriores permanecem intactos.';
+    } else {
+      hint.className = 'adj-date-hint';
+      hint.innerHTML = '&#128197; <b>Vigência a partir de '+formatDateBR(effDate)+':</b> aplica agora para sessões a partir dessa data. Atendimentos anteriores permanecem intactos.';
+    }
+  }
+
+  var rowBtns = document.querySelectorAll('#adjBody tr');
+  for(var i = 0; i < rowBtns.length; i++){
+    var tr = rowBtns[i];
+    if(tr.getAttribute('data-applied') === '1') continue;
+    var btn = tr.querySelector('.adj-row-btn');
+    if(btn && !btn.disabled){
+      btn.textContent = isFuture ? 'Agendar' : 'Aplicar';
+    }
+  }
+  updateAdjSelectionLabel();
+}
+
 function openPriceAdjustModal(){
+  applyDuePriceAdjustments(null, false);
   var ativos = patients.filter(function(p){ return p.arquivado !== 'Sim' && !isNonPatientRecord(p); })
     .sort(function(a,b){ return getPatientDisplayName(a).localeCompare(getPatientDisplayName(b),'pt-BR'); });
   if(ativos.length === 0){ alert('Nenhum paciente ativo cadastrado.'); return; }
 
+  var today = isoDate(new Date());
   priceAdjustState.inflacao = getPriceAdjustInflation();
   priceAdjustState.step = 5;
+  priceAdjustState.effectiveDate = today;
 
   var rows = ativos.map(function(p){
     var val = parseValor(p.valorPadrao);
+    var rDate = normalizeIsoDateStr(p.reajusteData);
+    var rVal = parseValor(p.reajusteValor);
+    var schedBadge = (rDate && rVal > 0 && rDate > today)
+      ? '<div class="adj-sched-pill">&#128197; '+formatMoney(rVal)+' em '+formatDateBR(rDate)+' <button type="button" class="adj-sched-cancel" title="Cancelar reajuste agendado" onclick="cancelScheduledPriceAdjust(\''+escapeHtml(p.id)+'\')">&times;</button></div>'
+      : '';
     return '<tr data-pid="'+escapeHtml(p.id)+'" data-val="'+val+'">' +
       '<td class="adj-check-cell"><input type="checkbox" class="adj-check" checked onchange="updateAdjSelectionLabel()"></td>' +
-      '<td>'+escapeHtml(getPatientDisplayName(p))+'</td>' +
+      '<td><div>'+escapeHtml(getPatientDisplayName(p))+'</div><div class="adj-sched-slot">'+schedBadge+'</div></td>' +
       '<td class="adj-old-cell"'+(val > 0 ? '' : ' style="text-decoration:none;"')+'>'+(val > 0 ? formatMoney(val) : 'sem valor')+'</td>' +
       '<td class="adj-exact">&mdash;</td>' +
       '<td><input class="adj-input adj-new-input" type="number" step="0.01" min="0" inputmode="decimal" oninput="markAdjEdited(this)" '+(val > 0 ? '' : 'disabled')+'></td>' +
@@ -6162,12 +6571,22 @@ function openPriceAdjustModal(){
     '<div class="modal">' +
       '<div class="grabber"></div>' +
       '<h2>Reajuste de Valor da Sessão</h2>' +
-      '<p style="font-size:12.5px;color:var(--ink-soft);margin:0 0 12px;">Cálculo: <b>valor atual &times; (inflação + 2,5%)</b>, arredondado para cima. Você pode <b>digitar o valor final</b> em cada linha e escolher quem reajustar. O novo valor vira o padrão do paciente para novos lançamentos — sessões já lançadas não mudam.</p>' +
+      '<p style="font-size:12.5px;color:var(--ink-soft);margin:0 0 12px;">Cálculo: <b>valor atual &times; (inflação + 2,5%)</b>, arredondado para cima. Escolha a <b>data de início</b> (pode ser futura): atendimentos anteriores não são afetados e o valor da sessão e da aba Pacientes só mudam a partir dessa data.</p>' +
       '<div class="filter-grid-2">' +
         '<div><label class="filter-label">Inflação acumulada (12 meses) %</label>' +
           '<input id="adjInflation" class="adj-input" style="width:100%;text-align:left;" type="number" step="0.1" min="0" value="'+priceAdjustState.inflacao+'" oninput="updatePriceAdjustPreview()"></div>' +
         '<div><label class="filter-label">Acréscimo fixo</label>' +
           '<input class="adj-input" style="width:100%;text-align:left;" type="text" value="+ 2,5%" disabled></div>' +
+      '</div>' +
+      '<div class="adj-date-card">' +
+        '<div class="adj-date-row">' +
+          '<label class="filter-label" for="adjEffectiveDate" style="margin:0;">Data de início do reajuste</label>' +
+          '<div class="adj-date-picker-wrap">' +
+            '<button type="button" id="adjDatePickerBtn" class="adj-date-btn" onclick="openAdjDatePicker()">&#128197; Selecionar data</button>' +
+            '<input id="adjEffectiveDate" class="adj-date-input" type="date" value="'+today+'" onchange="onAdjEffectiveDateChange()">' +
+          '</div>' +
+        '</div>' +
+        '<div id="adjDateHint" class="adj-date-hint"></div>' +
       '</div>' +
       '<div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 6px;gap:8px;flex-wrap:wrap;">' +
         '<span style="font-size:12px;color:var(--ink-soft);">Reajuste total: <b id="adjPct">&mdash;</b></span>' +
@@ -6176,7 +6595,7 @@ function openPriceAdjustModal(){
             '<option value="5">R$ 5</option><option value="10">R$ 10</option>' +
           '</select></label>' +
       '</div>' +
-      '<div style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:var(--radius-xs);">' +
+      '<div style="max-height:42vh;overflow:auto;border:1px solid var(--line);border-radius:var(--radius-xs);">' +
         '<table class="adj-table">' +
           '<thead><tr>' +
             '<th class="adj-check-cell"><input type="checkbox" id="adjCheckAll" checked onchange="toggleAdjAll(this.checked)" title="Selecionar todos"></th>' +
@@ -6193,6 +6612,7 @@ function openPriceAdjustModal(){
   '</div>';
   openModal(html);
   updatePriceAdjustPreview();
+  onAdjEffectiveDateChange();
 }
 
 function toggleAdjAll(checked){
@@ -6204,8 +6624,9 @@ function toggleAdjAll(checked){
 function updateAdjSelectionLabel(){
   var sel = document.querySelectorAll('#adjBody .adj-check:checked').length;
   var btn = document.getElementById('adjApplySelectedBtn');
+  var isFuture = getSelectedAdjEffectiveDate() > isoDate(new Date());
   if(btn){
-    btn.textContent = 'Aplicar selecionados (' + sel + ')';
+    btn.textContent = (isFuture ? 'Agendar selecionados (' : 'Aplicar selecionados (') + sel + ')';
     btn.disabled = sel === 0;
   }
 }
@@ -6250,21 +6671,122 @@ function updatePriceAdjustPreview(){
   updateAdjSelectionLabel();
 }
 
-async function savePatientDefaultValue(p, newValue){
-  p.valorPadrao = String(Number(newValue).toFixed(2));
+async function savePatientDefaultValue(p, newValue, effectiveDate, todayIsoOptional){
+  var today = normalizeIsoDateStr(todayIsoOptional) || isoDate(new Date());
+  var effDate = normalizeIsoDateStr(effectiveDate) || today;
+  var numVal = Number(newValue);
+  var newValStr = String(numVal.toFixed(2));
+
+  if(effDate > today){
+    // Data futura: NÃO altera valorPadrao agora — apenas agenda o reajuste para começar na data escolhida
+    p.reajusteData = effDate;
+    p.reajusteValor = newValStr;
+    saveLocalPatientMeta(p);
+    saveLocalPatients();
+    renderPatientsTab();
+    renderAgendaTab();
+    renderList();
+    try{
+      await postAction({
+        action: 'update_patient',
+        id: p.id,
+        reajusteData: p.reajusteData,
+        reajusteValor: p.reajusteValor
+      });
+    }catch(err){
+      console.warn('Falha ao salvar reajuste agendado na planilha:', err);
+      showToast('Reajuste agendado salvo no aparelho; a planilha não confirmou a atualização.', 'info');
+    }
+    return { mode: 'scheduled', effectiveDate: effDate, valor: numVal };
+  }
+
+  // Data de hoje ou anterior: aplica imediatamente a partir da data de referência (preservando atendimentos anteriores)
+  var oldVal = parseValor(p.valorPadrao);
+  if(oldVal > 0 && Math.abs(oldVal - numVal) >= 0.005){
+    p.valorAnterior = oldVal.toFixed(2);
+    p.valorAnteriorAte = effDate;
+  }
+  p.valorPadrao = newValStr;
+  p.reajusteData = '';
+  p.reajusteValor = '';
   saveLocalPatientMeta(p);
   saveLocalPatients();
+
+  // Atualiza agendamentos pendentes a partir de effDate que ainda tinham o valor anterior
+  var updatedScheds = [];
+  if(Array.isArray(schedules)){
+    for(var i = 0; i < schedules.length; i++){
+      var sc = schedules[i];
+      if(!sc || sc.atendimentoId || (sc.status && sc.status !== 'Agendado')) continue;
+      if(!scheduleMatchesPatient(sc, p)) continue;
+      var scDate = normalizeIsoDateStr(sc.data);
+      if(!scDate || scDate < effDate) continue;
+      var curScVal = parseValor(sc.valor);
+      if(curScVal <= 0 || (oldVal > 0 && Math.abs(curScVal - oldVal) < 0.005)){
+        sc.valor = numVal;
+        updatedScheds.push(sc);
+      }
+    }
+    if(updatedScheds.length > 0) saveLocalSchedules();
+  }
+
   renderPatientsTab();
+  renderAgendaTab();
   renderList();
   try{
-    await postAction({ action: 'update_patient', id: p.id, valorPadrao: p.valorPadrao });
+    await postAction({
+      action: 'update_patient',
+      id: p.id,
+      valorPadrao: p.valorPadrao,
+      reajusteData: '',
+      reajusteValor: '',
+      valorAnterior: p.valorAnterior || '',
+      valorAnteriorAte: p.valorAnteriorAte || ''
+    });
+    updatedScheds.forEach(function(sc){
+      postAction(Object.assign({
+        action: 'update_schedule',
+        pacienteDisplay: getSchedulePatientDisplayName(sc),
+        telefone: p.telefone || '',
+        endereco: [p.endereco, p.bairro, p.cidade].filter(Boolean).join(', ')
+      }, sc)).catch(function(e){ console.warn('Sync agendamento pós-reajuste:', e); });
+    });
   }catch(err){
     console.warn('Falha ao salvar valor padrão na planilha:', err);
     showToast('Valor salvo no aparelho; a planilha não confirmou a atualização.', 'info');
   }
+  return { mode: 'applied', effectiveDate: effDate, valor: numVal };
 }
 
-async function applyPriceAdjustToPatient(pid){
+async function cancelScheduledPriceAdjust(pid, fromPatientForm){
+  var p = patients.find(function(x){ return x.id === pid; });
+  if(!p || !p.reajusteData) return;
+  if(!confirm('Cancelar o reajuste agendado de ' + getPatientDisplayName(p) + ' (' + formatMoney(parseValor(p.reajusteValor)) + ' em ' + formatDateBR(p.reajusteData) + ')?')) return;
+  p.reajusteData = '';
+  p.reajusteValor = '';
+  saveLocalPatientMeta(p);
+  saveLocalPatients();
+  renderPatientsTab();
+  renderAgendaTab();
+  renderList();
+  try{
+    await postAction({ action: 'update_patient', id: p.id, reajusteData: '', reajusteValor: '' });
+  }catch(err){
+    console.warn('Falha ao cancelar reajuste agendado na planilha:', err);
+  }
+  showToast('Reajuste agendado cancelado.', 'ok');
+  if(fromPatientForm){
+    openPatientForm(pid);
+  } else {
+    var tr = document.querySelector('#adjBody tr[data-pid="'+pid+'"]');
+    if(tr){
+      var slot = tr.querySelector('.adj-sched-slot');
+      if(slot) slot.innerHTML = '';
+    }
+  }
+}
+
+async function applyPriceAdjustToPatient(pid, silentToast){
   var tr = document.querySelector('#adjBody tr[data-pid="'+pid+'"]');
   if(!tr || tr.getAttribute('data-applied') === '1') return;
   var inp = tr.querySelector('.adj-new-input');
@@ -6276,20 +6798,36 @@ async function applyPriceAdjustToPatient(pid){
   var p = patients.find(function(x){ return x.id === pid; });
   if(!p) return;
 
-  await savePatientDefaultValue(p, val);
+  var effDate = getSelectedAdjEffectiveDate();
+  var res = await savePatientDefaultValue(p, val, effDate);
 
   tr.setAttribute('data-applied', '1');
-  tr.setAttribute('data-val', String(val));
-  tr.setAttribute('data-new', String(val));
   var chk = tr.querySelector('.adj-check');
   if(chk){ chk.checked = false; chk.disabled = true; }
   if(inp){ inp.value = val.toFixed(2); inp.disabled = true; }
   var rowBtn = tr.querySelector('.adj-row-btn');
-  if(rowBtn){ rowBtn.disabled = true; rowBtn.textContent = 'Aplicado'; }
-  var old = tr.querySelector('.adj-old-cell');
-  if(old){ old.textContent = formatMoney(val); old.style.textDecoration = 'none'; }
+  var slot = tr.querySelector('.adj-sched-slot');
+
+  if(res && res.mode === 'scheduled'){
+    if(rowBtn){ rowBtn.disabled = true; rowBtn.textContent = 'Agendado'; }
+    if(slot){
+      slot.innerHTML = '<div class="adj-sched-pill">&#128197; '+formatMoney(val)+' em '+formatDateBR(effDate)+' <button type="button" class="adj-sched-cancel" title="Cancelar reajuste agendado" onclick="cancelScheduledPriceAdjust(\''+escapeHtml(p.id)+'\')">&times;</button></div>';
+    }
+    if(!silentToast){
+      showToast('Reajuste de ' + getPatientDisplayName(p) + ' agendado para ' + formatMoney(val) + ' a partir de ' + formatDateBR(effDate) + '.', 'ok');
+    }
+  } else {
+    tr.setAttribute('data-val', String(val));
+    tr.setAttribute('data-new', String(val));
+    if(rowBtn){ rowBtn.disabled = true; rowBtn.textContent = 'Aplicado'; }
+    if(slot) slot.innerHTML = '';
+    var old = tr.querySelector('.adj-old-cell');
+    if(old){ old.textContent = formatMoney(val); old.style.textDecoration = 'none'; }
+    if(!silentToast){
+      showToast('Valor de ' + getPatientDisplayName(p) + ' atualizado para ' + formatMoney(val) + '.', 'ok');
+    }
+  }
   updateAdjSelectionLabel();
-  showToast('Valor de ' + getPatientDisplayName(p) + ' atualizado para ' + formatMoney(val) + '.', 'ok');
 }
 
 async function applyPriceAdjustToSelected(){
@@ -6303,16 +6841,25 @@ async function applyPriceAdjustToSelected(){
     targets.push(tr.getAttribute('data-pid'));
   }
   if(targets.length === 0){ showToast('Selecione pelo menos um paciente.', 'info'); return; }
-  if(!confirm('Aplicar o novo valor a ' + targets.length + ' paciente(s) selecionado(s)?')) return;
+  var effDate = getSelectedAdjEffectiveDate();
+  var isFuture = effDate > isoDate(new Date());
+  var confirmMsg = isFuture
+    ? 'Agendar o novo valor a partir de ' + formatDateBR(effDate) + ' para ' + targets.length + ' paciente(s) selecionado(s)?\n\nO valor atual da sessão e a aba Pacientes só serão alterados nessa data.'
+    : 'Aplicar o novo valor a partir de ' + formatDateBR(effDate) + ' para ' + targets.length + ' paciente(s) selecionado(s)?\n\nAtendimentos anteriores a essa data não serão afetados.';
+  if(!confirm(confirmMsg)) return;
 
   var aplicados = 0;
   for(var j = 0; j < targets.length; j++){
     var before = document.querySelector('#adjBody tr[data-pid="'+targets[j]+'"]');
-    await applyPriceAdjustToPatient(targets[j]);
+    await applyPriceAdjustToPatient(targets[j], true);
     if(before && before.getAttribute('data-applied') === '1') aplicados++;
   }
   updateAdjSelectionLabel();
-  showToast(aplicados + ' paciente(s) reajustado(s).', 'ok');
+  if(isFuture){
+    showToast(aplicados + ' paciente(s) com reajuste agendado a partir de ' + formatDateBR(effDate) + '.', 'ok');
+  } else {
+    showToast(aplicados + ' paciente(s) reajustado(s) a partir de ' + formatDateBR(effDate) + '.', 'ok');
+  }
 }
 
 function returnFromEntryModal(returnContext){
@@ -6361,7 +6908,7 @@ function openNewEntry(patientId, returnContext){
       '<label style="margin-top:8px;display:block;">Horário</label>' +
       '<input id="newHora" type="time" value="'+isoTime(now)+'">' +
       '<label style="margin-top:8px;display:block;">Valor da sessão</label>' +
-      '<div class="money-field"><span class="prefix">R$</span><input id="newValor" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0,00"></div>' +
+      '<div class="money-field"><span class="prefix">R$</span><input id="newValor" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0,00" oninput="this.setAttribute(\'data-manual\',\'1\')"></div>' +
       '<div id="locHint" class="hint-banner" style="margin-top:14px;">&#128205; A localização será registrada ao salvar, se permitida (link no recibo).</div>' +
       '<div class="btn-row">' +
         '<button class="btn ghost" onclick="'+cancelClick+'">Cancelar</button>' +
@@ -6377,15 +6924,24 @@ function openNewEntry(patientId, returnContext){
 function fillDefaultValor(){
   var sel = document.getElementById('newNome');
   var valorInput = document.getElementById('newValor');
+  var dataInp = document.getElementById('newData');
   if(!sel || !valorInput) return;
   var opt = sel.options[sel.selectedIndex];
-  var raw = opt ? opt.getAttribute('data-valor') : '';
-  var parsed = parseValor(raw);
+  var pid = opt ? opt.getAttribute('data-pid') : '';
+  var pObj = (pid && patients.find(function(x){ return x.id === pid; })) || findPatientByName(sel.value);
+  var dt = dataInp ? dataInp.value : isoDate(new Date());
+  var parsed = pObj ? getPatientValorForDate(pObj, dt) : parseValor(opt ? opt.getAttribute('data-valor') : '');
   valorInput.value = parsed > 0 ? parsed : '';
 }
 
 function onNewEntryPatientOrDateChange(changedPatient){
-  if(changedPatient) fillDefaultValor();
+  var valInpRef = document.getElementById('newValor');
+  if(changedPatient && valInpRef){
+    valInpRef.removeAttribute('data-manual');
+  }
+  if(changedPatient || !valInpRef || valInpRef.getAttribute('data-manual') !== '1'){
+    fillDefaultValor();
+  }
   var sel = document.getElementById('newNome');
   var dataInp = document.getElementById('newData');
   var horaInp = document.getElementById('newHora');
@@ -10464,7 +11020,8 @@ function openScheduleModal(preSelectPatientId, preSelectDate){
   var firstPat = preSelectPatientId
     ? (patients.find(function(p){ return p.id === preSelectPatientId; }) || activePatients[0] || archivedPatients[0] || patients[0])
     : (activePatients[0] || archivedPatients[0] || patients[0]);
-  var defaultValor = firstPat && firstPat.valorPadrao ? parseValor(firstPat.valorPadrao).toFixed(2) : '';
+  var defaultValorNum = firstPat ? getPatientValorForDate(firstPat, defaultDate) : 0;
+  var defaultValor = defaultValorNum > 0 ? defaultValorNum.toFixed(2) : '';
 
   // Datas padrão para geração em lote (hoje até fim do mês)
   var dStart = new Date(defaultDate + 'T12:00:00');
@@ -10529,7 +11086,7 @@ function openScheduleModal(preSelectPatientId, preSelectDate){
       '<!-- MODO 1: SESSÃO ÚNICA -->' +
       '<div id="schedSingleBox">' +
         '<label>Data da Sessão *</label>' +
-        '<input id="schedDateInput" type="date" value="' + defaultDate + '" onchange="updateScheduleModalRouteAnalysis()">' +
+        '<input id="schedDateInput" type="date" value="' + defaultDate + '" onchange="fillScheduleDefaultValor(true); updateScheduleModalRouteAnalysis()">' +
       '</div>' +
 
       '<!-- MODO 2: ESCALA SEMANA / MÊS -->' +
@@ -10587,7 +11144,7 @@ function openScheduleModal(preSelectPatientId, preSelectDate){
       '<div class="row-2">' +
         '<div>' +
           '<label>Valor da Sessão (R$)</label>' +
-          '<input id="schedValorInput" type="number" step="0.01" inputmode="decimal" placeholder="0,00" value="' + defaultValor + '">' +
+          '<input id="schedValorInput" type="number" step="0.01" inputmode="decimal" placeholder="0,00" value="' + defaultValor + '" oninput="this.setAttribute(\'data-manual\',\'1\')">' +
         '</div>' +
         '<div>' +
           '<label>Observação / Local</label>' +
@@ -10634,15 +11191,25 @@ function setSchedModalMode(mode){
   updateScheduleModalRouteAnalysis();
 }
 
-function fillScheduleDefaultValor(){
+function fillScheduleDefaultValor(onlyIfNotManual){
   var sel = document.getElementById('schedPatientSelect');
   var valInp = document.getElementById('schedValorInput');
   if(!sel || !valInp) return;
-  var p = patients.find(function(x){ return x.id === sel.value; });
-  if(p && p.valorPadrao){
-    valInp.value = parseValor(p.valorPadrao).toFixed(2);
+  if(!onlyIfNotManual){
+    valInp.removeAttribute('data-manual');
+  } else if(valInp.getAttribute('data-manual') === '1'){
+    return;
   }
-  updateScheduleModalRouteAnalysis();
+  var p = patients.find(function(x){ return x.id === sel.value; });
+  var dtInp = document.getElementById(schedModalMode === 'batch' ? 'schedBatchStart' : 'schedDateInput');
+  var dt = dtInp ? dtInp.value : isoDate(new Date());
+  var effVal = p ? getPatientValorForDate(p, dt) : 0;
+  if(effVal > 0){
+    valInp.value = effVal.toFixed(2);
+  } else if(p && !p.valorPadrao){
+    valInp.value = '';
+  }
+  if(!onlyIfNotManual) updateScheduleModalRouteAnalysis();
 }
 
 function applySuggestedHoraInModal(newHora, dowOptional){
@@ -11356,7 +11923,9 @@ async function submitSchedule(){
 
   var hora = document.getElementById('schedHoraInput') ? document.getElementById('schedHoraInput').value : '14:00';
   var duracao = parseInt(document.getElementById('schedDuracaoInput') ? document.getElementById('schedDuracaoInput').value : '50', 10) || 50;
-  var valor = parseValor(document.getElementById('schedValorInput') ? document.getElementById('schedValorInput').value : p.valorPadrao);
+  var schedValInpEl = document.getElementById('schedValorInput');
+  var isManualSchedVal = !!(schedValInpEl && schedValInpEl.getAttribute('data-manual') === '1');
+  var valor = parseValor(schedValInpEl ? schedValInpEl.value : p.valorPadrao);
   var obs = (document.getElementById('schedObsInput') ? document.getElementById('schedObsInput').value : '').trim();
   var calId = getUserCalendarId();
   var legalName = p.nome || getPatientDisplayName(p);
@@ -11436,6 +12005,7 @@ async function submitSchedule(){
       }
       var dtDow = new Date(dt + 'T12:00:00').getDay();
       var itemHora = schedModalMode === 'batch' ? getBatchHoraForDow(dtDow, hora) : hora;
+      var itemValor = isManualSchedVal ? valor : (getPatientValorForDate(p, dt) || valor);
       return {
         id: 'ag_' + nowTs + '_' + idx,
         pacienteId: p.id,
@@ -11443,7 +12013,7 @@ async function submitSchedule(){
         data: dt,
         hora: (existingEntry && existingEntry.hora) ? existingEntry.hora : itemHora,
         duracaoMin: duracao,
-        valor: valor,
+        valor: itemValor,
         status: st,
         observacao: obs,
         calendarEventId: '',
@@ -12535,7 +13105,7 @@ var CNPJ_MIN_START_MONTH = 0; // Janeiro (0-indexed)
 var CNPJ_RATES = {
   inss: 0.11,   // 11% Contribuinte Individual (Autônomo - Cód. 1163) sobre Salário Mínimo
   iss: 0.02,    // 2,00% ISS Municipal de Ribeirão Preto sobre faturamento consolidado
-  cbs: 0.0448,  // 4,48% CBS sobre o saldo pós-ISS de cada paciente
+  cbs: 0.042,   // 4,2% CBS (40% de 10,5%) sobre o saldo pós-ISS de cada paciente
   ibs: 0.0004   // 0,04% IBS sobre o saldo pós-ISS de cada paciente
 };
 var CNPJ_DEFAULT_MIN_WAGES = {
@@ -12617,14 +13187,14 @@ function computeCnpjInss(salarioMinimo){
 /* Regra tributária por paciente:
    1) ISS Municipal de Ribeirão Preto = 2% sobre o valor consolidado
    2) Base pós-ISS = valor consolidado - ISS
-   3) CBS = 4,48% sobre a base pós-ISS
+   3) CBS = 4,2% (40% de 10,5%) sobre a base pós-ISS
    4) IBS = 0,04% sobre a base pós-ISS */
 function computeCnpjPatientTaxes(valorBruto){
   var bruto = cnpjRound2(Math.max(0, Number(valorBruto) || 0));
-  var iss = cnpjRound2(bruto * 0.02);
+  var iss = cnpjRound2(bruto * CNPJ_RATES.iss);
   var basePosIss = cnpjRound2(Math.max(0, bruto - iss));
-  var cbs = cnpjRound2(basePosIss * 0.0448);
-  var ibs = cnpjRound2(basePosIss * 0.0004);
+  var cbs = cnpjRound2(basePosIss * CNPJ_RATES.cbs);
+  var ibs = cnpjRound2(basePosIss * CNPJ_RATES.ibs);
   var totalImpostos = cnpjRound2(iss + cbs + ibs);
   var liquido = cnpjRound2(Math.max(0, bruto - totalImpostos));
   return {
@@ -12693,10 +13263,13 @@ function getDefaultCnpjMonthState(){
     excludedPatients: {},
     receitaSaude: {},
     despesasFixas: {
-      psicologa: { id: 'fix_psicologa', nome: 'Psicóloga', valor: 600.00, pago: false, pagoEm: '' },
-      tesouro: { id: 'fix_tesouro', nome: 'Aporte no Tesouro', valor: 100.00, pago: false, pagoEm: '' }
+      psicologa: { id: 'fix_psicologa', nome: 'Psicóloga', valor: 600.00, pago: false, pagoEm: '', vencimento: '' },
+      tesouro: { id: 'fix_tesouro', nome: 'Aporte no Tesouro', valor: 100.00, pago: false, pagoEm: '', vencimento: '' },
+      nubank: { id: 'fix_nubank', nome: 'Nubank', valor: 0.00, pago: false, pagoEm: '', vencimento: '' }
     },
     outrosGastos: [],
+    outrosGanhos: [],
+    dismissedRecurring: {},
     updatedAt: ''
   };
 }
@@ -12718,19 +13291,30 @@ function normalizeCnpjMonthState(raw){
     despesasFixas: {
       psicologa: {
         id: 'fix_psicologa',
-        nome: 'Psicóloga',
+        nome: (raw.despesasFixas && raw.despesasFixas.psicologa && String(raw.despesasFixas.psicologa.nome || '').trim()) || 'Psicóloga',
         valor: (raw.despesasFixas && raw.despesasFixas.psicologa && isFinite(Number(raw.despesasFixas.psicologa.valor)))
           ? cnpjRound2(Math.max(0, Number(raw.despesasFixas.psicologa.valor))) : 600.00,
         pago: !!(raw.despesasFixas && raw.despesasFixas.psicologa && raw.despesasFixas.psicologa.pago),
-        pagoEm: (raw.despesasFixas && raw.despesasFixas.psicologa && raw.despesasFixas.psicologa.pagoEm) || ''
+        pagoEm: (raw.despesasFixas && raw.despesasFixas.psicologa && raw.despesasFixas.psicologa.pagoEm) || '',
+        vencimento: (raw.despesasFixas && raw.despesasFixas.psicologa && raw.despesasFixas.psicologa.vencimento) || ''
       },
       tesouro: {
         id: 'fix_tesouro',
-        nome: 'Aporte no Tesouro',
+        nome: (raw.despesasFixas && raw.despesasFixas.tesouro && String(raw.despesasFixas.tesouro.nome || '').trim()) || 'Aporte no Tesouro',
         valor: (raw.despesasFixas && raw.despesasFixas.tesouro && isFinite(Number(raw.despesasFixas.tesouro.valor)))
           ? cnpjRound2(Math.max(0, Number(raw.despesasFixas.tesouro.valor))) : 100.00,
         pago: !!(raw.despesasFixas && raw.despesasFixas.tesouro && raw.despesasFixas.tesouro.pago),
-        pagoEm: (raw.despesasFixas && raw.despesasFixas.tesouro && raw.despesasFixas.tesouro.pagoEm) || ''
+        pagoEm: (raw.despesasFixas && raw.despesasFixas.tesouro && raw.despesasFixas.tesouro.pagoEm) || '',
+        vencimento: (raw.despesasFixas && raw.despesasFixas.tesouro && raw.despesasFixas.tesouro.vencimento) || ''
+      },
+      nubank: {
+        id: 'fix_nubank',
+        nome: (raw.despesasFixas && raw.despesasFixas.nubank && String(raw.despesasFixas.nubank.nome || '').trim()) || 'Nubank',
+        valor: (raw.despesasFixas && raw.despesasFixas.nubank && isFinite(Number(raw.despesasFixas.nubank.valor)))
+          ? cnpjRound2(Math.max(0, Number(raw.despesasFixas.nubank.valor))) : 0.00,
+        pago: !!(raw.despesasFixas && raw.despesasFixas.nubank && raw.despesasFixas.nubank.pago),
+        pagoEm: (raw.despesasFixas && raw.despesasFixas.nubank && raw.despesasFixas.nubank.pagoEm) || '',
+        vencimento: (raw.despesasFixas && raw.despesasFixas.nubank && raw.despesasFixas.nubank.vencimento) || ''
       }
     },
     outrosGastos: Array.isArray(raw.outrosGastos) ? raw.outrosGastos.filter(function(g){
@@ -12741,9 +13325,26 @@ function normalizeCnpjMonthState(raw){
         nome: String(g.nome).trim(),
         valor: cnpjRound2(Math.max(0, Number(g.valor) || 0)),
         pago: !!g.pago,
-        pagoEm: g.pagoEm || ''
+        pagoEm: g.pagoEm || '',
+        vencimento: g.vencimento || '',
+        recorrente: !!g.recorrente,
+        recurringId: g.recurringId ? String(g.recurringId) : ''
       };
     }) : [],
+    outrosGanhos: Array.isArray(raw.outrosGanhos) ? raw.outrosGanhos.filter(function(g){
+      return g && typeof g === 'object' && String(g.nome || '').trim();
+    }).map(function(g){
+      return {
+        id: String(g.id || ('inc_' + Math.random().toString(36).slice(2, 8))),
+        nome: String(g.nome).trim(),
+        valor: cnpjRound2(Math.max(0, Number(g.valor) || 0)),
+        recebido: g.recebido !== undefined ? !!g.recebido : true,
+        data: g.data || '',
+        recorrente: !!g.recorrente,
+        recurringId: g.recurringId ? String(g.recurringId) : ''
+      };
+    }) : [],
+    dismissedRecurring: (raw.dismissedRecurring && typeof raw.dismissedRecurring === 'object') ? Object.assign({}, raw.dismissedRecurring) : {},
     updatedAt: raw.updatedAt || ''
   };
   return out;
@@ -12792,6 +13393,8 @@ function buildCnpjMonthSnapshot(taxYear, taxMonth, allEntries, allSchedules, all
         displayName: disp || rawName || 'Paciente',
         legalName: legal || rawName || 'Paciente',
         documento: pObj ? String(pObj.documento || '').trim() : '',
+        responsavelPagamento: pObj ? String(pObj.responsavelPagamento || '').trim() : '',
+        responsavelCpf: pObj ? String(pObj.responsavelCpf || '').trim() : '',
         sessoesPagas: 0,
         sessoesPendentes: 0,
         sessoesAgendadas: 0,
@@ -12850,9 +13453,13 @@ function buildCnpjMonthSnapshot(taxYear, taxMonth, allEntries, allSchedules, all
     if(isNaN(d.getTime())) return;
     if(d.getFullYear() !== comp.year || d.getMonth() !== comp.month) return;
     var pObj = resolvePatient(sc.pacienteNome, sc.pacienteId);
-    var val = typeof parseValor === 'function' ? parseValor(sc.valor) : (parseFloat(sc.valor) || 0);
+    var val = typeof getScheduleEffectiveValor === 'function'
+      ? getScheduleEffectiveValor(sc)
+      : (typeof parseValor === 'function' ? parseValor(sc.valor) : (parseFloat(sc.valor) || 0));
     if(val <= 0 && pObj){
-      val = typeof parseValor === 'function' ? parseValor(pObj.valorPadrao) : (parseFloat(pObj.valorPadrao) || 0);
+      val = typeof getPatientValorForDate === 'function'
+        ? getPatientValorForDate(pObj, sc.data)
+        : (typeof parseValor === 'function' ? parseValor(pObj.valorPadrao) : (parseFloat(pObj.valorPadrao) || 0));
     }
     if(val <= 0) return;
     var grp = ensureGroup(pObj, sc.pacienteNome);
@@ -12873,6 +13480,8 @@ function buildCnpjMonthSnapshot(taxYear, taxMonth, allEntries, allSchedules, all
       displayName: g.displayName,
       legalName: g.legalName,
       documento: g.documento,
+      responsavelPagamento: g.responsavelPagamento || '',
+      responsavelCpf: g.responsavelCpf || '',
       sessoesPagas: g.sessoesPagas,
       sessoesPendentes: g.sessoesPendentes,
       sessoesAgendadas: g.sessoesAgendadas,
@@ -12940,15 +13549,29 @@ function buildCnpjMonthSnapshot(taxYear, taxMonth, allEntries, allSchedules, all
   var liquidoSelecionadoAposImpostos = cnpjRound2(totalRecebidoSelecionado - totalImpostosGeral);
   var liquidoPrevistoAposImpostos = cnpjRound2(totalPrevistoGeral - totalImpostosGeralPrevisto);
 
-  // Despesas pessoais da Scarlet (Fixas + Outros gastos)
+  // Despesas pessoais da Scarlet (Fixas + Recorrentes + Outros gastos)
   var fixPsic = mState.despesasFixas.psicologa;
   var fixTes = mState.despesasFixas.tesouro;
+  var fixNub = mState.despesasFixas.nubank || { id: 'fix_nubank', nome: 'Nubank', valor: 0.00, pago: false, pagoEm: '', vencimento: '' };
   var allExpenses = [
-    { id: 'fix_psicologa', fixedKey: 'psicologa', nome: fixPsic.nome, valor: fixPsic.valor, pago: fixPsic.pago, pagoEm: fixPsic.pagoEm, fixo: true },
-    { id: 'fix_tesouro', fixedKey: 'tesouro', nome: fixTes.nome, valor: fixTes.valor, pago: fixTes.pago, pagoEm: fixTes.pagoEm, fixo: true }
+    { id: 'fix_psicologa', fixedKey: 'psicologa', nome: fixPsic.nome, valor: fixPsic.valor, pago: fixPsic.pago, pagoEm: fixPsic.pagoEm, vencimento: fixPsic.vencimento || '', fixo: true, recorrente: true, recurringId: '' },
+    { id: 'fix_tesouro', fixedKey: 'tesouro', nome: fixTes.nome, valor: fixTes.valor, pago: fixTes.pago, pagoEm: fixTes.pagoEm, vencimento: fixTes.vencimento || '', fixo: true, recorrente: true, recurringId: '' },
+    { id: 'fix_nubank', fixedKey: 'nubank', nome: fixNub.nome, valor: fixNub.valor, pago: fixNub.pago, pagoEm: fixNub.pagoEm, vencimento: fixNub.vencimento || '', fixo: true, recorrente: true, recurringId: '' }
   ].concat(mState.outrosGastos.map(function(g){
-    return { id: g.id, fixedKey: '', nome: g.nome, valor: g.valor, pago: g.pago, pagoEm: g.pagoEm, fixo: false };
+    return { id: g.id, fixedKey: '', nome: g.nome, valor: g.valor, pago: g.pago, pagoEm: g.pagoEm, vencimento: g.vencimento || '', fixo: !!g.recorrente, recorrente: !!g.recorrente, recurringId: g.recurringId || '' };
   }));
+
+  var allExtraIncomes = (mState.outrosGanhos || []).map(function(g){
+    return { id: g.id, nome: g.nome, valor: g.valor, recebido: !!g.recebido, data: g.data || '', recorrente: !!g.recorrente, recurringId: g.recurringId || '' };
+  });
+  var totalRendasExtras = 0;
+  var totalRendasExtrasRecebidas = 0;
+  allExtraIncomes.forEach(function(inc){
+    totalRendasExtras = cnpjRound2(totalRendasExtras + inc.valor);
+    if(inc.recebido){
+      totalRendasExtrasRecebidas = cnpjRound2(totalRendasExtrasRecebidas + inc.valor);
+    }
+  });
 
   var totalDespesas = 0;
   var totalDespesasPagas = 0;
@@ -12964,6 +13587,9 @@ function buildCnpjMonthSnapshot(taxYear, taxMonth, allEntries, allSchedules, all
 
   var sobraFinal = cnpjRound2(liquidoAposImpostos - totalDespesas);
   var sobraPrevistaFinal = cnpjRound2(liquidoPrevistoAposImpostos - totalDespesas);
+  // Panorama da Carteira: inclui outros ganhos / rendas extras SEM afetar impostos, notas nem atendimentos
+  var sobraCarteiraReal = cnpjRound2(sobraFinal + totalRendasExtrasRecebidas);
+  var sobraCarteiraPrevista = cnpjRound2(sobraPrevistaFinal + totalRendasExtras);
 
   var impostosPagos = cnpjRound2(
     (mState.inss.pago ? inssCalc.valor : 0) +
@@ -13026,12 +13652,17 @@ function buildCnpjMonthSnapshot(taxYear, taxMonth, allEntries, allSchedules, all
       totalDespesasPendentes: totalDespesasPendentes,
       sobraFinal: sobraFinal,
       sobraPrevistaFinal: sobraPrevistaFinal,
+      totalRendasExtras: totalRendasExtras,
+      totalRendasExtrasRecebidas: totalRendasExtrasRecebidas,
+      sobraCarteiraReal: sobraCarteiraReal,
+      sobraCarteiraPrevista: sobraCarteiraPrevista,
       impostosPagos: impostosPagos,
       totalJaPago: totalJaPago,
       totalObrigacoes: totalObrigacoes,
       totalFaltaPagar: totalFaltaPagar
     },
     expenses: allExpenses,
+    extraIncomes: allExtraIncomes,
     monthState: mState
   };
 }
@@ -13044,10 +13675,12 @@ function loadCnpjStore(){
     if(parsed && typeof parsed === 'object'){
       if(!parsed.months || typeof parsed.months !== 'object') parsed.months = {};
       if(!parsed.minWages || typeof parsed.minWages !== 'object') parsed.minWages = {};
+      if(!Array.isArray(parsed.recurringExpenses)) parsed.recurringExpenses = [];
+      if(!Array.isArray(parsed.recurringIncomes)) parsed.recurringIncomes = [];
       return parsed;
     }
   }catch(e){}
-  return { months: {}, minWages: {} };
+  return { months: {}, minWages: {}, recurringExpenses: [], recurringIncomes: [] };
 }
 
 function saveCnpjStore(store, syncKey){
@@ -13057,6 +13690,12 @@ function saveCnpjStore(store, syncKey){
   if(syncKey){
     if(syncKey === '__min_wages__'){
       scheduleCnpjCloudSync('__min_wages__', { minWages: store.minWages, updatedAt: new Date().toISOString() });
+    } else if(syncKey === '__recurring__'){
+      scheduleCnpjCloudSync('__recurring__', {
+        recurringExpenses: store.recurringExpenses || [],
+        recurringIncomes: store.recurringIncomes || [],
+        updatedAt: new Date().toISOString()
+      });
     } else if(store.months && store.months[syncKey]){
       scheduleCnpjCloudSync(syncKey, store.months[syncKey]);
     }
@@ -13104,6 +13743,14 @@ function mergeRemoteCnpjTecnicoState(remoteRows){
           changed = true;
         }
       });
+    } else if(key === '__recurring__'){
+      var localRecTs = store.recurringUpdatedAt ? (new Date(store.recurringUpdatedAt).getTime() || 0) : 0;
+      if(!localRecTs || remoteTs > localRecTs){
+        if(Array.isArray(parsed.recurringExpenses)) store.recurringExpenses = parsed.recurringExpenses;
+        if(Array.isArray(parsed.recurringIncomes)) store.recurringIncomes = parsed.recurringIncomes;
+        store.recurringUpdatedAt = parsed.updatedAt || new Date().toISOString();
+        changed = true;
+      }
     } else if(/^\d{4}-\d{2}$/.test(key)){
       var localM = store.months[key];
       var localTs = localM && localM.updatedAt ? (new Date(localM.updatedAt).getTime() || 0) : 0;
@@ -13149,12 +13796,65 @@ function getCnpjMinWageRecord(year, store){
   };
 }
 
+function buildCnpjDueDateForMonth(monthKey, dayNum){
+  var d = parseInt(dayNum, 10);
+  if(!isFinite(d) || d < 1 || !/^\d{4}-\d{2}$/.test(String(monthKey || ''))) return '';
+  var parts = monthKey.split('-');
+  var y = parseInt(parts[0], 10), m = parseInt(parts[1], 10);
+  var maxDay = new Date(y, m, 0).getDate();
+  var clamped = Math.min(d, maxDay);
+  return monthKey + '-' + (clamped < 10 ? '0' : '') + clamped;
+}
+
+function syncRecurringItemsIntoMonth(store, monthKey, ms){
+  if(!store || !ms) return;
+  var dismissed = ms.dismissedRecurring || {};
+  var recExps = Array.isArray(store.recurringExpenses) ? store.recurringExpenses : [];
+  recExps.forEach(function(tpl){
+    if(!tpl || !tpl.id || !tpl.nome) return;
+    if(tpl.startMonth && monthKey < tpl.startMonth) return;
+    if(dismissed[tpl.id]) return;
+    var exists = ms.outrosGastos.some(function(x){ return x.recurringId === tpl.id; });
+    if(!exists){
+      ms.outrosGastos.push({
+        id: 'rec_exp_' + tpl.id + '_' + monthKey,
+        nome: tpl.nome,
+        valor: cnpjRound2(Math.max(0, Number(tpl.valor) || 0)),
+        pago: false,
+        pagoEm: '',
+        vencimento: tpl.vencimentoDia ? buildCnpjDueDateForMonth(monthKey, tpl.vencimentoDia) : '',
+        recorrente: true,
+        recurringId: tpl.id
+      });
+    }
+  });
+  var recIncs = Array.isArray(store.recurringIncomes) ? store.recurringIncomes : [];
+  recIncs.forEach(function(tpl){
+    if(!tpl || !tpl.id || !tpl.nome) return;
+    if(tpl.startMonth && monthKey < tpl.startMonth) return;
+    if(dismissed[tpl.id]) return;
+    var exists = ms.outrosGanhos.some(function(x){ return x.recurringId === tpl.id; });
+    if(!exists){
+      ms.outrosGanhos.push({
+        id: 'rec_inc_' + tpl.id + '_' + monthKey,
+        nome: tpl.nome,
+        valor: cnpjRound2(Math.max(0, Number(tpl.valor) || 0)),
+        recebido: false,
+        data: tpl.dia ? buildCnpjDueDateForMonth(monthKey, tpl.dia) : '',
+        recorrente: true,
+        recurringId: tpl.id
+      });
+    }
+  });
+}
+
 function getOrInitCnpjMonthState(store, monthKey){
   if(!store.months[monthKey]){
     store.months[monthKey] = getDefaultCnpjMonthState();
   } else {
     store.months[monthKey] = normalizeCnpjMonthState(store.months[monthKey]);
   }
+  syncRecurringItemsIntoMonth(store, monthKey, store.months[monthKey]);
   return store.months[monthKey];
 }
 
@@ -13266,9 +13966,42 @@ function shiftCnpjMonth(delta){
   maybeTriggerJanuaryMinWageEngine(cnpjTaxYear);
 }
 
-function switchCnpjSubTab(subTab){
-  cnpjActiveSubTab = subTab || 'impostos';
+var CNPJ_SUBTAB_ORDER = ['impostos', 'receita', 'contas', 'relatorio'];
+
+function resolveCnpjSubTabSwipe(currentSubTab, deltaX, duration){
+  var idx = CNPJ_SUBTAB_ORDER.indexOf(currentSubTab);
+  if(idx === -1) idx = 0;
+  var isSwipeAction = (Math.abs(deltaX) >= 45 && duration <= 500) || (Math.abs(deltaX) >= 30 && duration <= 250);
+  if(isSwipeAction && deltaX < 0 && idx < CNPJ_SUBTAB_ORDER.length - 1){
+    return { nextTab: CNPJ_SUBTAB_ORDER[idx + 1], dir: 'next' };
+  }
+  if(isSwipeAction && deltaX > 0 && idx > 0){
+    return { nextTab: CNPJ_SUBTAB_ORDER[idx - 1], dir: 'prev' };
+  }
+  return null;
+}
+
+function switchCnpjSubTab(subTab, explicitDir){
+  var prevSub = cnpjActiveSubTab || 'impostos';
+  var targetSub = subTab || 'impostos';
+  var prevIdx = CNPJ_SUBTAB_ORDER.indexOf(prevSub);
+  var newIdx = CNPJ_SUBTAB_ORDER.indexOf(targetSub);
+  var dir = explicitDir || (newIdx > prevIdx ? 'next' : (newIdx < prevIdx ? 'prev' : 'none'));
+
+  cnpjActiveSubTab = targetSub;
   renderCnpjTecnicoTab();
+
+  var root = typeof document !== 'undefined' ? document.getElementById('cnpjContentRoot') : null;
+  if(root){
+    root.style.transition = '';
+    root.style.transform = '';
+    root.style.opacity = '';
+    root.classList.remove('swipe-in-right', 'swipe-in-left');
+    if(dir === 'next' || dir === 'prev'){
+      void root.offsetWidth;
+      root.classList.add(dir === 'next' ? 'swipe-in-right' : 'swipe-in-left');
+    }
+  }
 }
 
 function cnpjMoney(val, hidden){
@@ -13437,19 +14170,20 @@ function setAllCnpjReceitaSaude(launchAll){
   renderCnpjTecnicoTab();
 }
 
-function copyCnpjPatientCpf(encodedCpf){
+function copyCnpjPatientCpf(encodedCpf, customLabel){
   var cpf = '';
   try{ cpf = decodeURIComponent(encodedCpf || ''); }catch(e){ cpf = String(encodedCpf || ''); }
   if(!cpf) return;
+  var lbl = customLabel || 'CPF/Documento';
   try{
     if(navigator.clipboard && navigator.clipboard.writeText){
       navigator.clipboard.writeText(cpf).then(function(){
-        showToast('CPF/Documento copiado: ' + cpf, 'ok');
-      }).catch(function(){ showToast('CPF: ' + cpf, 'info'); });
+        showToast(lbl + ' copiado: ' + cpf, 'ok');
+      }).catch(function(){ showToast(lbl + ': ' + cpf, 'info'); });
       return;
     }
   }catch(e){}
-  showToast('CPF: ' + cpf, 'info');
+  showToast(lbl + ': ' + cpf, 'info');
 }
 
 function toggleCnpjFixedExpensePaid(fixedKey){
@@ -13479,19 +14213,63 @@ function updateCnpjFixedExpenseValue(fixedKey, rawVal){
   renderCnpjTecnicoTab();
 }
 
+function editCnpjFixedExpenseName(fixedKey){
+  var store = loadCnpjStore();
+  var mk = getCnpjMonthKey(cnpjTaxYear, cnpjTaxMonth);
+  var ms = getOrInitCnpjMonthState(store, mk);
+  var item = ms.despesasFixas[fixedKey];
+  if(!item) return;
+  var novo = prompt('Novo nome do gasto:', item.nome || '');
+  if(novo === null) return;
+  novo = String(novo).trim();
+  if(!novo){ showToast('Informe um nome válido para o gasto.', 'info'); return; }
+  item.nome = novo;
+  ms.updatedAt = new Date().toISOString();
+  saveCnpjStore(store, mk);
+  renderCnpjTecnicoTab();
+  showToast('Nome atualizado para "' + novo + '".', 'ok');
+}
+
+function updateCnpjFixedExpenseDue(fixedKey, rawDate){
+  var store = loadCnpjStore();
+  var mk = getCnpjMonthKey(cnpjTaxYear, cnpjTaxMonth);
+  var ms = getOrInitCnpjMonthState(store, mk);
+  var item = ms.despesasFixas[fixedKey];
+  if(!item) return;
+  item.vencimento = String(rawDate || '').trim().slice(0, 10);
+  ms.updatedAt = new Date().toISOString();
+  saveCnpjStore(store, mk);
+  renderCnpjTecnicoTab();
+}
+
+function toggleCnpjNewExpPaidBtn(){
+  var btn = document.getElementById('cnpjNewExpPaidBtn');
+  var hidden = document.getElementById('cnpjNewExpPaid');
+  if(!btn || !hidden) return;
+  var next = hidden.value !== '1';
+  hidden.value = next ? '1' : '0';
+  btn.classList.toggle('paid', next);
+  btn.setAttribute('aria-pressed', next ? 'true' : 'false');
+  btn.innerHTML = next ? '&#10003; Pago' : '&#9675; Pago';
+}
+
 function addCnpjOtherExpense(){
   var nameEl = document.getElementById('cnpjNewExpName');
   var valEl = document.getElementById('cnpjNewExpVal');
   var paidEl = document.getElementById('cnpjNewExpPaid');
+  var dueEl = document.getElementById('cnpjNewExpDue');
+  var recEl = document.getElementById('cnpjNewExpRecurrent');
   var nome = nameEl ? String(nameEl.value || '').trim() : '';
   var valor = valEl ? parseValor(valEl.value) : 0;
-  var pago = !!(paidEl && paidEl.checked);
+  var pago = !!(paidEl && (paidEl.checked || paidEl.value === '1'));
+  var vencimento = dueEl ? String(dueEl.value || '').trim().slice(0, 10) : '';
+  var recorrente = !!(recEl && recEl.checked);
   if(!nome){
     showToast('Informe a descrição do gasto.', 'info');
     if(nameEl) nameEl.focus();
     return;
   }
-  if(!isFinite(valor) || valor <= 0){
+  if(!isFinite(valor) || valor < 0 || (!recorrente && valor <= 0)){
     showToast('Informe um valor maior que zero.', 'info');
     if(valEl) valEl.focus();
     return;
@@ -13499,17 +14277,77 @@ function addCnpjOtherExpense(){
   var store = loadCnpjStore();
   var mk = getCnpjMonthKey(cnpjTaxYear, cnpjTaxMonth);
   var ms = getOrInitCnpjMonthState(store, mk);
+  var recurringId = '';
+  if(recorrente){
+    recurringId = 'rtpl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+    var dueDay = /^\d{4}-\d{2}-\d{2}$/.test(vencimento) ? parseInt(vencimento.slice(8, 10), 10) : 0;
+    if(!Array.isArray(store.recurringExpenses)) store.recurringExpenses = [];
+    store.recurringExpenses.push({
+      id: recurringId,
+      nome: nome,
+      valor: cnpjRound2(valor),
+      vencimentoDia: dueDay || 0,
+      startMonth: mk
+    });
+    store.recurringUpdatedAt = new Date().toISOString();
+  }
   ms.outrosGastos.push({
     id: 'exp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
     nome: nome,
     valor: cnpjRound2(valor),
     pago: pago,
-    pagoEm: pago ? isoDate(new Date()) : ''
+    pagoEm: pago ? isoDate(new Date()) : '',
+    vencimento: vencimento,
+    recorrente: recorrente,
+    recurringId: recurringId
   });
   ms.updatedAt = new Date().toISOString();
   saveCnpjStore(store, mk);
+  if(recorrente) saveCnpjStore(store, '__recurring__');
   renderCnpjTecnicoTab();
-  showToast('Gasto "' + nome + '" adicionado!', 'ok');
+  showToast(recorrente ? ('Gasto fixo/recorrente "' + nome + '" adicionado!') : ('Gasto "' + nome + '" adicionado!'), 'ok');
+}
+
+function editCnpjOtherExpenseName(expId){
+  var store = loadCnpjStore();
+  var mk = getCnpjMonthKey(cnpjTaxYear, cnpjTaxMonth);
+  var ms = getOrInitCnpjMonthState(store, mk);
+  var item = ms.outrosGastos.find(function(x){ return x.id === expId; });
+  if(!item) return;
+  var novo = prompt('Novo nome do gasto:', item.nome || '');
+  if(novo === null) return;
+  novo = String(novo).trim();
+  if(!novo){ showToast('Informe um nome válido para o gasto.', 'info'); return; }
+  item.nome = novo;
+  if(item.recurringId && Array.isArray(store.recurringExpenses)){
+    var tpl = store.recurringExpenses.find(function(t){ return t.id === item.recurringId; });
+    if(tpl){ tpl.nome = novo; store.recurringUpdatedAt = new Date().toISOString(); }
+  }
+  ms.updatedAt = new Date().toISOString();
+  saveCnpjStore(store, mk);
+  if(item.recurringId) saveCnpjStore(store, '__recurring__');
+  renderCnpjTecnicoTab();
+  showToast('Nome atualizado para "' + novo + '".', 'ok');
+}
+
+function updateCnpjOtherExpenseDue(expId, rawDate){
+  var store = loadCnpjStore();
+  var mk = getCnpjMonthKey(cnpjTaxYear, cnpjTaxMonth);
+  var ms = getOrInitCnpjMonthState(store, mk);
+  var item = ms.outrosGastos.find(function(x){ return x.id === expId; });
+  if(!item) return;
+  item.vencimento = String(rawDate || '').trim().slice(0, 10);
+  if(item.recurringId && Array.isArray(store.recurringExpenses)){
+    var tpl = store.recurringExpenses.find(function(t){ return t.id === item.recurringId; });
+    if(tpl){
+      tpl.vencimentoDia = /^\d{4}-\d{2}-\d{2}$/.test(item.vencimento) ? parseInt(item.vencimento.slice(8, 10), 10) : 0;
+      store.recurringUpdatedAt = new Date().toISOString();
+    }
+  }
+  ms.updatedAt = new Date().toISOString();
+  saveCnpjStore(store, mk);
+  if(item.recurringId) saveCnpjStore(store, '__recurring__');
+  renderCnpjTecnicoTab();
 }
 
 function toggleCnpjOtherExpensePaid(expId){
@@ -13534,8 +14372,13 @@ function updateCnpjOtherExpenseValue(expId, rawVal){
   var item = ms.outrosGastos.find(function(x){ return x.id === expId; });
   if(!item) return;
   item.valor = cnpjRound2(val);
+  if(item.recurringId && Array.isArray(store.recurringExpenses)){
+    var tpl = store.recurringExpenses.find(function(t){ return t.id === item.recurringId; });
+    if(tpl){ tpl.valor = item.valor; store.recurringUpdatedAt = new Date().toISOString(); }
+  }
   ms.updatedAt = new Date().toISOString();
   saveCnpjStore(store, mk);
+  if(item.recurringId) saveCnpjStore(store, '__recurring__');
   renderCnpjTecnicoTab();
 }
 
@@ -13545,12 +14388,183 @@ function deleteCnpjOtherExpense(expId){
   var ms = getOrInitCnpjMonthState(store, mk);
   var item = ms.outrosGastos.find(function(x){ return x.id === expId; });
   if(!item) return;
-  if(!confirm('Excluir o gasto "' + item.nome + '" deste mês?')) return;
+  var stopFuture = false;
+  if(item.recorrente && item.recurringId){
+    if(!confirm('Excluir o gasto recorrente "' + item.nome + '"?')) return;
+    stopFuture = confirm('Deseja também parar de repetir "' + item.nome + '" nos próximos meses?\n\nOK = Parar nos próximos meses\nCancelar = Remover apenas deste mês');
+    if(!ms.dismissedRecurring || typeof ms.dismissedRecurring !== 'object') ms.dismissedRecurring = {};
+    ms.dismissedRecurring[item.recurringId] = true;
+    if(stopFuture && Array.isArray(store.recurringExpenses)){
+      store.recurringExpenses = store.recurringExpenses.filter(function(t){ return t.id !== item.recurringId; });
+      store.recurringUpdatedAt = new Date().toISOString();
+    }
+  } else {
+    if(!confirm('Excluir o gasto "' + item.nome + '" deste mês?')) return;
+  }
   ms.outrosGastos = ms.outrosGastos.filter(function(x){ return x.id !== expId; });
   ms.updatedAt = new Date().toISOString();
   saveCnpjStore(store, mk);
+  if(stopFuture) saveCnpjStore(store, '__recurring__');
   renderCnpjTecnicoTab();
   showToast('Gasto removido.', 'info');
+}
+
+/* ---------- Outros Ganhos / Rendas Extras (Apenas Carteira — sem impacto em impostos) ---------- */
+function toggleCnpjNewIncPaidBtn(){
+  var btn = document.getElementById('cnpjNewIncRecBtn');
+  var hidden = document.getElementById('cnpjNewIncReceived');
+  if(!btn || !hidden) return;
+  var next = hidden.value !== '1';
+  hidden.value = next ? '1' : '0';
+  btn.classList.toggle('paid', next);
+  btn.setAttribute('aria-pressed', next ? 'true' : 'false');
+  btn.innerHTML = next ? '&#10003; Recebido' : '&#9675; Recebido';
+}
+
+function addCnpjExtraIncome(){
+  var nameEl = document.getElementById('cnpjNewIncName');
+  var valEl = document.getElementById('cnpjNewIncVal');
+  var recEl = document.getElementById('cnpjNewIncReceived');
+  var dtEl = document.getElementById('cnpjNewIncDate');
+  var repEl = document.getElementById('cnpjNewIncRecurrent');
+  var nome = nameEl ? String(nameEl.value || '').trim() : '';
+  var valor = valEl ? parseValor(valEl.value) : 0;
+  var recebido = !!(recEl && (recEl.checked || recEl.value === '1'));
+  var data = dtEl ? String(dtEl.value || '').trim().slice(0, 10) : '';
+  var recorrente = !!(repEl && repEl.checked);
+  if(!nome){
+    showToast('Informe a descrição do ganho / renda extra.', 'info');
+    if(nameEl) nameEl.focus();
+    return;
+  }
+  if(!isFinite(valor) || valor <= 0){
+    showToast('Informe um valor maior que zero.', 'info');
+    if(valEl) valEl.focus();
+    return;
+  }
+  var store = loadCnpjStore();
+  var mk = getCnpjMonthKey(cnpjTaxYear, cnpjTaxMonth);
+  var ms = getOrInitCnpjMonthState(store, mk);
+  var recurringId = '';
+  if(recorrente){
+    recurringId = 'ritpl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+    var dayNum = /^\d{4}-\d{2}-\d{2}$/.test(data) ? parseInt(data.slice(8, 10), 10) : 0;
+    if(!Array.isArray(store.recurringIncomes)) store.recurringIncomes = [];
+    store.recurringIncomes.push({
+      id: recurringId,
+      nome: nome,
+      valor: cnpjRound2(valor),
+      dia: dayNum || 0,
+      startMonth: mk
+    });
+    store.recurringUpdatedAt = new Date().toISOString();
+  }
+  ms.outrosGanhos.push({
+    id: 'inc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    nome: nome,
+    valor: cnpjRound2(valor),
+    recebido: recebido,
+    data: data,
+    recorrente: recorrente,
+    recurringId: recurringId
+  });
+  ms.updatedAt = new Date().toISOString();
+  saveCnpjStore(store, mk);
+  if(recorrente) saveCnpjStore(store, '__recurring__');
+  renderCnpjTecnicoTab();
+  showToast('Ganho "' + nome + '" adicionado à Carteira!', 'ok');
+}
+
+function toggleCnpjExtraIncomeReceived(incId){
+  var store = loadCnpjStore();
+  var mk = getCnpjMonthKey(cnpjTaxYear, cnpjTaxMonth);
+  var ms = getOrInitCnpjMonthState(store, mk);
+  var item = ms.outrosGanhos.find(function(x){ return x.id === incId; });
+  if(!item) return;
+  item.recebido = !item.recebido;
+  ms.updatedAt = new Date().toISOString();
+  saveCnpjStore(store, mk);
+  renderCnpjTecnicoTab();
+}
+
+function updateCnpjExtraIncomeValue(incId, rawVal){
+  var val = parseValor(rawVal);
+  if(val < 0) val = 0;
+  var store = loadCnpjStore();
+  var mk = getCnpjMonthKey(cnpjTaxYear, cnpjTaxMonth);
+  var ms = getOrInitCnpjMonthState(store, mk);
+  var item = ms.outrosGanhos.find(function(x){ return x.id === incId; });
+  if(!item) return;
+  item.valor = cnpjRound2(val);
+  if(item.recurringId && Array.isArray(store.recurringIncomes)){
+    var tpl = store.recurringIncomes.find(function(t){ return t.id === item.recurringId; });
+    if(tpl){ tpl.valor = item.valor; store.recurringUpdatedAt = new Date().toISOString(); }
+  }
+  ms.updatedAt = new Date().toISOString();
+  saveCnpjStore(store, mk);
+  if(item.recurringId) saveCnpjStore(store, '__recurring__');
+  renderCnpjTecnicoTab();
+}
+
+function editCnpjExtraIncomeName(incId){
+  var store = loadCnpjStore();
+  var mk = getCnpjMonthKey(cnpjTaxYear, cnpjTaxMonth);
+  var ms = getOrInitCnpjMonthState(store, mk);
+  var item = ms.outrosGanhos.find(function(x){ return x.id === incId; });
+  if(!item) return;
+  var novo = prompt('Novo nome do ganho / renda extra:', item.nome || '');
+  if(novo === null) return;
+  novo = String(novo).trim();
+  if(!novo){ showToast('Informe um nome válido.', 'info'); return; }
+  item.nome = novo;
+  if(item.recurringId && Array.isArray(store.recurringIncomes)){
+    var tpl = store.recurringIncomes.find(function(t){ return t.id === item.recurringId; });
+    if(tpl){ tpl.nome = novo; store.recurringUpdatedAt = new Date().toISOString(); }
+  }
+  ms.updatedAt = new Date().toISOString();
+  saveCnpjStore(store, mk);
+  if(item.recurringId) saveCnpjStore(store, '__recurring__');
+  renderCnpjTecnicoTab();
+  showToast('Nome atualizado para "' + novo + '".', 'ok');
+}
+
+function updateCnpjExtraIncomeDate(incId, rawDate){
+  var store = loadCnpjStore();
+  var mk = getCnpjMonthKey(cnpjTaxYear, cnpjTaxMonth);
+  var ms = getOrInitCnpjMonthState(store, mk);
+  var item = ms.outrosGanhos.find(function(x){ return x.id === incId; });
+  if(!item) return;
+  item.data = String(rawDate || '').trim().slice(0, 10);
+  ms.updatedAt = new Date().toISOString();
+  saveCnpjStore(store, mk);
+  renderCnpjTecnicoTab();
+}
+
+function deleteCnpjExtraIncome(incId){
+  var store = loadCnpjStore();
+  var mk = getCnpjMonthKey(cnpjTaxYear, cnpjTaxMonth);
+  var ms = getOrInitCnpjMonthState(store, mk);
+  var item = ms.outrosGanhos.find(function(x){ return x.id === incId; });
+  if(!item) return;
+  var stopFuture = false;
+  if(item.recorrente && item.recurringId){
+    if(!confirm('Excluir o ganho recorrente "' + item.nome + '"?')) return;
+    stopFuture = confirm('Deseja também parar de repetir "' + item.nome + '" nos próximos meses?\n\nOK = Parar nos próximos meses\nCancelar = Remover apenas deste mês');
+    if(!ms.dismissedRecurring || typeof ms.dismissedRecurring !== 'object') ms.dismissedRecurring = {};
+    ms.dismissedRecurring[item.recurringId] = true;
+    if(stopFuture && Array.isArray(store.recurringIncomes)){
+      store.recurringIncomes = store.recurringIncomes.filter(function(t){ return t.id !== item.recurringId; });
+      store.recurringUpdatedAt = new Date().toISOString();
+    }
+  } else {
+    if(!confirm('Excluir o ganho "' + item.nome + '" deste mês?')) return;
+  }
+  ms.outrosGanhos = ms.outrosGanhos.filter(function(x){ return x.id !== incId; });
+  ms.updatedAt = new Date().toISOString();
+  saveCnpjStore(store, mk);
+  if(stopFuture) saveCnpjStore(store, '__recurring__');
+  renderCnpjTecnicoTab();
+  showToast('Ganho removido da Carteira.', 'info');
 }
 
 function setCnpjReportMode(mode){
@@ -13666,7 +14680,7 @@ function renderCnpjImpostosView(snap, wageRec, hidden){
     '</div>' +
   '</div>';
 
-  var kpisHtml = kpisRealHtml + kpisPrevistoHtml;
+  var kpisHtml = kpisPrevistoHtml + kpisRealHtml;
 
   // Card 1: INSS Contribuinte Individual (11%)
   var inssPaidClass = snap.inss.pago ? ' paid' : '';
@@ -13703,7 +14717,7 @@ function renderCnpjImpostosView(snap, wageRec, hidden){
     '<button type="button" id="cnpjInssPayBtn" class="cnpj-inss-pay-btn' + inssPaidClass + '" onclick="toggleCnpjInssPaid()">' + inssBtnLabel + '</button>' +
   '</div>';
 
-  // Card 2: ISS Municipal (2%) + CBS (4,48%) + IBS (0,04%) — Consolidado vs Previsto
+  // Card 2: ISS Municipal (2%) + CBS (4,2%) + IBS (0,04%) — Consolidado vs Previsto
   var sobraFatReal = cnpjRound2(t.totalRecebidoSelecionado - t.totalImpostosGeral);
   var sobraFatPrev = cnpjRound2(t.totalPrevistoSelecionado - t.totalImpostosGeralPrevisto);
   var taxesSummaryHtml = '<div class="card">' +
@@ -13711,19 +14725,19 @@ function renderCnpjImpostosView(snap, wageRec, hidden){
       '<div class="cnpj-section-title"><span>&#128209;</span><span>2 &amp; 3. ISS Ribeirão Preto + CBS &amp; IBS</span></div>' +
     '</div>' +
     '<div style="font-size:11.5px;color:var(--ink-soft);margin-bottom:10px;line-height:1.4;">' +
-      '<b>ISS (2%)</b> incide sobre o valor consolidado (efetivamente pago) de cada paciente. Depois de descontado o ISS, aplicam-se <b>CBS (4,48%)</b> e <b>IBS (0,04%)</b> sobre o valor que sobrar.' +
+      '<b>ISS (2%)</b> incide sobre o valor consolidado (efetivamente pago) de cada paciente. Depois de descontado o ISS, aplicam-se <b>CBS (4,2%)</b> e <b>IBS (0,04%)</b> sobre o valor que sobrar.' +
     '</div>' +
     '<div class="cnpj-table-wrap"><table class="cnpj-tax-table">' +
-      '<thead><tr><th>Tributo / Base</th><th>Consolidado (Pago)</th><th>Previsto no Mês</th></tr></thead>' +
+      '<thead><tr><th>Tributo / Base</th><th>Previsto no Mês</th><th>Consolidado (Pago)</th></tr></thead>' +
       '<tbody>' +
-        '<tr><td>Faturamento selecionado</td><td>' + cnpjMoney(t.totalRecebidoSelecionado, hidden) + '</td><td>' + cnpjMoney(t.totalPrevistoSelecionado, hidden) + '</td></tr>' +
-        '<tr><td>ISS Ribeirão Preto (2,00%)</td><td style="color:var(--danger);">' + cnpjMoney(t.totalIss, hidden) + '</td><td>' + cnpjMoney(t.totalIssPrevisto, hidden) + '</td></tr>' +
-        '<tr><td>Saldo após ISS (Base CBS/IBS)</td><td>' + cnpjMoney(t.totalBasePosIss, hidden) + '</td><td>' + cnpjMoney(t.totalBasePosIssPrevisto, hidden) + '</td></tr>' +
-        '<tr><td>CBS (4,48% pós-ISS)</td><td style="color:var(--danger);">' + cnpjMoney(t.totalCbs, hidden) + '</td><td>' + cnpjMoney(t.totalCbsPrevisto, hidden) + '</td></tr>' +
-        '<tr><td>IBS (0,04% pós-ISS)</td><td style="color:var(--danger);">' + cnpjMoney(t.totalIbs, hidden) + '</td><td>' + cnpjMoney(t.totalIbsPrevisto, hidden) + '</td></tr>' +
-        '<tr class="total-row"><td>Subtotal Tributos s/ Notas</td><td>' + cnpjMoney(t.totalImpostosNotas, hidden) + '</td><td>' + cnpjMoney(t.totalImpostosNotasPrevisto, hidden) + '</td></tr>' +
-        '<tr class="total-row"><td>Total Geral (+ INSS 11%)</td><td>' + cnpjMoney(t.totalImpostosGeral, hidden) + '</td><td>' + cnpjMoney(t.totalImpostosGeralPrevisto, hidden) + '</td></tr>' +
-        '<tr class="total-row" style="background:var(--success-soft2);"><td style="color:var(--success-ink);padding-left:6px;border-radius:6px 0 0 6px;">Sobra do Faturamento (pós-Impostos)</td><td style="color:' + (sobraFatReal >= 0 ? 'var(--success-ink)' : 'var(--danger)') + ';">' + cnpjMoney(sobraFatReal, hidden) + '</td><td style="color:' + (sobraFatPrev >= 0 ? 'var(--success-ink)' : 'var(--danger)') + ';padding-right:6px;border-radius:0 6px 6px 0;">' + cnpjMoney(sobraFatPrev, hidden) + '</td></tr>' +
+        '<tr><td>Faturamento selecionado</td><td>' + cnpjMoney(t.totalPrevistoSelecionado, hidden) + '</td><td>' + cnpjMoney(t.totalRecebidoSelecionado, hidden) + '</td></tr>' +
+        '<tr><td>ISS Ribeirão Preto (2,00%)</td><td>' + cnpjMoney(t.totalIssPrevisto, hidden) + '</td><td style="color:var(--danger);">' + cnpjMoney(t.totalIss, hidden) + '</td></tr>' +
+        '<tr><td>Saldo após ISS</td><td>' + cnpjMoney(t.totalBasePosIssPrevisto, hidden) + '</td><td>' + cnpjMoney(t.totalBasePosIss, hidden) + '</td></tr>' +
+        '<tr><td>CBS (4,2%)</td><td>' + cnpjMoney(t.totalCbsPrevisto, hidden) + '</td><td style="color:var(--danger);">' + cnpjMoney(t.totalCbs, hidden) + '</td></tr>' +
+        '<tr><td>IBS (0,04%)</td><td>' + cnpjMoney(t.totalIbsPrevisto, hidden) + '</td><td style="color:var(--danger);">' + cnpjMoney(t.totalIbs, hidden) + '</td></tr>' +
+        '<tr class="total-row"><td>Subtotal Tributos s/ Notas</td><td>' + cnpjMoney(t.totalImpostosNotasPrevisto, hidden) + '</td><td>' + cnpjMoney(t.totalImpostosNotas, hidden) + '</td></tr>' +
+        '<tr class="total-row"><td>Total Geral (+ INSS 11%)</td><td>' + cnpjMoney(t.totalImpostosGeralPrevisto, hidden) + '</td><td>' + cnpjMoney(t.totalImpostosGeral, hidden) + '</td></tr>' +
+        '<tr class="total-row" style="background:var(--success-soft2);"><td style="color:var(--success-ink);padding-left:6px;border-radius:6px 0 0 6px;">Sobra do Faturamento (pós-Impostos)</td><td style="color:' + (sobraFatPrev >= 0 ? 'var(--success-ink)' : 'var(--danger)') + ';">' + cnpjMoney(sobraFatPrev, hidden) + '</td><td style="color:' + (sobraFatReal >= 0 ? 'var(--success-ink)' : 'var(--danger)') + ';padding-right:6px;border-radius:0 6px 6px 0;">' + cnpjMoney(sobraFatReal, hidden) + '</td></tr>' +
       '</tbody>' +
     '</table></div>' +
     '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">' +
@@ -13759,8 +14773,8 @@ function renderCnpjImpostosView(snap, wageRec, hidden){
             '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">' +
               '<div style="font-weight:700;font-size:13.5px;color:var(--ink);min-width:0;">' + escapeHtml(p.displayName) + (p.includedInTax ? '' : ' <span class="badge pendente" style="font-size:9.5px;margin-left:4px;">Fora do imposto</span>') + '</div>' +
               '<div style="text-align:right;flex-shrink:0;">' +
-                '<div style="font-family:\'IBM Plex Mono\',monospace;font-weight:700;font-size:13.5px;color:var(--primary-deep);white-space:nowrap;">' + cnpjMoney(p.valorPago, hidden) + '</div>' +
                 (hasPrev ? '<div style="font-family:\'IBM Plex Mono\',monospace;font-size:10.5px;font-weight:600;color:var(--accent-ink);white-space:nowrap;">Prev: ' + cnpjMoney(p.valorPrevisto, hidden) + '</div>' : '') +
+                '<div style="font-family:\'IBM Plex Mono\',monospace;font-weight:700;font-size:13.5px;color:var(--primary-deep);white-space:nowrap;">' + cnpjMoney(p.valorPago, hidden) + '</div>' +
               '</div>' +
             '</div>' +
             '<div style="font-size:11px;color:var(--ink-soft);margin-top:2px;">' +
@@ -13770,12 +14784,12 @@ function renderCnpjImpostosView(snap, wageRec, hidden){
           '</div>' +
         '</div>' +
         '<div class="cnpj-patient-grid">' +
-          '<div class="cnpj-mini-stat"><div class="m-l">ISS (2%)</div><div class="m-v">' + cnpjMoney(p.taxes.iss, hidden) + '</div>' + miniPrev(p.taxesPrevisto.iss) + '</div>' +
-          '<div class="cnpj-mini-stat"><div class="m-l">CBS (4,48%)</div><div class="m-v">' + cnpjMoney(p.taxes.cbs, hidden) + '</div>' + miniPrev(p.taxesPrevisto.cbs) + '</div>' +
-          '<div class="cnpj-mini-stat"><div class="m-l">IBS (0,04%)</div><div class="m-v">' + cnpjMoney(p.taxes.ibs, hidden) + '</div>' + miniPrev(p.taxesPrevisto.ibs) + '</div>' +
-          '<div class="cnpj-mini-stat"><div class="m-l">Base pós-ISS</div><div class="m-v">' + cnpjMoney(p.taxes.basePosIss, hidden) + '</div>' + miniPrev(p.taxesPrevisto.basePosIss) + '</div>' +
-          '<div class="cnpj-mini-stat tax"><div class="m-l">Impostos Nota</div><div class="m-v">' + cnpjMoney(p.taxes.totalImpostos, hidden) + '</div>' + miniPrev(p.taxesPrevisto.totalImpostos) + '</div>' +
-          '<div class="cnpj-mini-stat net"><div class="m-l">Líquido Nota</div><div class="m-v">Real: ' + cnpjMoney(p.taxes.liquido, hidden) + '</div>' + (hasPrev ? '<div class="m-p" style="color:var(--success-ink);">Prev: ' + cnpjMoney(p.taxesPrevisto.liquido, hidden) + '</div>' : '') + '</div>' +
+          '<div class="cnpj-mini-stat"><div class="m-l">ISS (2%)</div>' + miniPrev(p.taxesPrevisto.iss) + '<div class="m-v">' + cnpjMoney(p.taxes.iss, hidden) + '</div></div>' +
+          '<div class="cnpj-mini-stat"><div class="m-l">CBS (4,2%)</div>' + miniPrev(p.taxesPrevisto.cbs) + '<div class="m-v">' + cnpjMoney(p.taxes.cbs, hidden) + '</div></div>' +
+          '<div class="cnpj-mini-stat"><div class="m-l">IBS (0,04%)</div>' + miniPrev(p.taxesPrevisto.ibs) + '<div class="m-v">' + cnpjMoney(p.taxes.ibs, hidden) + '</div></div>' +
+          '<div class="cnpj-mini-stat"><div class="m-l">Base pós-ISS</div>' + miniPrev(p.taxesPrevisto.basePosIss) + '<div class="m-v">' + cnpjMoney(p.taxes.basePosIss, hidden) + '</div></div>' +
+          '<div class="cnpj-mini-stat tax"><div class="m-l">Impostos Nota</div>' + miniPrev(p.taxesPrevisto.totalImpostos) + '<div class="m-v">' + cnpjMoney(p.taxes.totalImpostos, hidden) + '</div></div>' +
+          '<div class="cnpj-mini-stat net"><div class="m-l">Líquido Nota</div>' + (hasPrev ? '<div class="m-p" style="color:var(--success-ink);">Prev: ' + cnpjMoney(p.taxesPrevisto.liquido, hidden) + '</div>' : '') + '<div class="m-v">Real: ' + cnpjMoney(p.taxes.liquido, hidden) + '</div></div>' +
         '</div>' +
       '</div>';
     }).join('');
@@ -13783,22 +14797,22 @@ function renderCnpjImpostosView(snap, wageRec, hidden){
 
   var subtotalFinalHtml = '<div class="cnpj-subtotal-box">' +
     '<div style="font-family:\'Fraunces\',serif;font-weight:700;font-size:14px;color:var(--primary-deep);margin-bottom:6px;">Total Final · ' + escapeHtml(taxLabel) + '</div>' +
-    '<div class="cnpj-subtotal-line"><span>Total Recebido (Real · ' + escapeHtml(compLabel) + ')</span><span class="v">' + cnpjMoney(t.totalRecebidoGeral, hidden) + '</span></div>' +
     (t.totalPrevistoGeral > t.totalRecebidoGeral
       ? '<div class="cnpj-subtotal-line" style="color:var(--accent-ink);"><span>Total Previsto (' + escapeHtml(compLabel) + ')</span><span class="v">' + cnpjMoney(t.totalPrevistoGeral, hidden) + '</span></div>'
       : '') +
+    '<div class="cnpj-subtotal-line"><span>Total Recebido (Real · ' + escapeHtml(compLabel) + ')</span><span class="v">' + cnpjMoney(t.totalRecebidoGeral, hidden) + '</span></div>' +
     (snap.counts.excludedPatients > 0
       ? '<div class="cnpj-subtotal-line" style="color:var(--accent-ink);"><span>Base Tributada (' + snap.counts.selectedPatients + ' de ' + snap.counts.totalPacientes + ' selecionados)</span><span class="v">' + cnpjMoney(t.totalRecebidoSelecionado, hidden) + '</span></div>'
       : '') +
     '<div class="cnpj-subtotal-line"><span>(&minus;) ISS Municipal Ribeirão Preto (2%)</span><span class="v" style="color:var(--danger);">&minus; ' + cnpjMoney(t.totalIss, hidden) + '</span></div>' +
-    '<div class="cnpj-subtotal-line"><span>(&minus;) CBS (4,48% pós-ISS)</span><span class="v" style="color:var(--danger);">&minus; ' + cnpjMoney(t.totalCbs, hidden) + '</span></div>' +
-    '<div class="cnpj-subtotal-line"><span>(&minus;) IBS (0,04% pós-ISS)</span><span class="v" style="color:var(--danger);">&minus; ' + cnpjMoney(t.totalIbs, hidden) + '</span></div>' +
+    '<div class="cnpj-subtotal-line"><span>(&minus;) CBS (4,2%)</span><span class="v" style="color:var(--danger);">&minus; ' + cnpjMoney(t.totalCbs, hidden) + '</span></div>' +
+    '<div class="cnpj-subtotal-line"><span>(&minus;) IBS (0,04%)</span><span class="v" style="color:var(--danger);">&minus; ' + cnpjMoney(t.totalIbs, hidden) + '</span></div>' +
     '<div class="cnpj-subtotal-line"><span>(&minus;) INSS Contribuinte Individual (11%)</span><span class="v" style="color:var(--danger);">&minus; ' + cnpjMoney(snap.inss.valor, hidden) + '</span></div>' +
     '<div class="cnpj-subtotal-line strong"><span>Total Geral de Impostos (Real)</span><span class="v" style="color:var(--danger);">' + cnpjMoney(t.totalImpostosGeral, hidden) + '</span></div>' +
-    '<div class="cnpj-subtotal-line strong"><span>Líquido Final após Impostos (Real)</span><span class="v" style="color:' + (t.liquidoAposImpostos >= 0 ? 'var(--success-ink)' : 'var(--danger)') + ';">' + cnpjMoney(t.liquidoAposImpostos, hidden) + '</span></div>' +
     (t.totalPrevistoGeral > t.totalRecebidoGeral
       ? '<div class="cnpj-subtotal-line strong" style="color:var(--accent-ink);"><span>Líquido Final Previsto após Impostos (Imp. Prev.: ' + cnpjMoney(t.totalImpostosGeralPrevisto, hidden) + ')</span><span class="v" style="color:' + (t.liquidoPrevistoAposImpostos >= 0 ? 'var(--success-ink)' : 'var(--danger)') + ';">' + cnpjMoney(t.liquidoPrevistoAposImpostos, hidden) + '</span></div>'
       : '') +
+    '<div class="cnpj-subtotal-line strong"><span>Líquido Final após Impostos (Real)</span><span class="v" style="color:' + (t.liquidoAposImpostos >= 0 ? 'var(--success-ink)' : 'var(--danger)') + ';">' + cnpjMoney(t.liquidoAposImpostos, hidden) + '</span></div>' +
   '</div>';
 
   var patientsSectionHtml = '<div class="card">' +
@@ -13851,8 +14865,24 @@ function renderCnpjReceitaSaudeView(snap, hidden){
       snap.patients.map(function(p){
         var encKey = encodeURIComponent(p.key);
         var cpfBadge = p.documento
-          ? '<button type="button" class="btn small ghost" style="padding:3px 8px;font-size:10.5px;margin-top:4px;" onclick="event.preventDefault(); event.stopPropagation(); copyCnpjPatientCpf(\'' + encodeURIComponent(p.documento) + '\')">&#128203; CPF/Doc: ' + escapeHtml(p.documento) + '</button>'
+          ? '<button type="button" class="btn small ghost" style="padding:3px 8px;font-size:10.5px;margin-top:4px;" onclick="event.preventDefault(); event.stopPropagation(); copyCnpjPatientCpf(\'' + encodeURIComponent(p.documento) + '\', \'CPF do paciente\')">&#128203; CPF Paciente: ' + escapeHtml(p.documento) + '</button>'
           : '<div style="font-size:10.5px;color:var(--ink-soft);margin-top:2px;">CPF não cadastrado na ficha</div>';
+        var hasResp = !!(p.responsavelPagamento || p.responsavelCpf);
+        var respHtml = '';
+        if(hasResp){
+          var respCpfBtn = p.responsavelCpf
+            ? '<button type="button" class="btn small ghost" style="padding:3px 8px;font-size:10.5px;margin-top:3px;" onclick="event.preventDefault(); event.stopPropagation(); copyCnpjPatientCpf(\'' + encodeURIComponent(p.responsavelCpf) + '\', \'CPF do responsável\')">&#128203; CPF Responsável: ' + escapeHtml(p.responsavelCpf) + '</button>'
+            : '<div style="font-size:10.5px;color:var(--ink-soft);margin-top:2px;">CPF do responsável não cadastrado</div>';
+          respHtml = '<div style="margin-top:6px;padding:6px 8px;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-xs);">' +
+            '<div style="font-size:11px;color:var(--primary-deep);font-weight:700;">&#128179; Responsável (Pagador): <span style="color:var(--ink);">' + escapeHtml(p.responsavelPagamento || 'Não informado') + '</span></div>' +
+            respCpfBtn +
+          '</div>';
+        } else if(p.patientId){
+          respHtml = '<div style="margin-top:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+            '<span style="font-size:10.5px;color:var(--ink-soft);">&#128179; Pagador: próprio paciente</span>' +
+            '<button type="button" class="btn small ghost" style="padding:2px 7px;font-size:10px;" onclick="event.preventDefault(); event.stopPropagation(); openPatientForm(\'' + escapeHtml(p.patientId) + '\')">+ Responsável</button>' +
+          '</div>';
+        }
         var lastPayHtml = p.ultimoRecebimento
           ? '<div style="font-size:11.5px;color:var(--primary-deep);font-weight:700;margin-top:3px;">&#128197; Último recebimento: ' + formatDateBR(p.ultimoRecebimento) + '</div>'
           : (p.sessoesPagas > 0
@@ -13869,6 +14899,7 @@ function renderCnpjReceitaSaudeView(snap, hidden){
             '</div>' +
             lastPayHtml +
             cpfBadge +
+            respHtml +
           '</div>' +
           '<div style="text-align:right;flex-shrink:0;">' +
             '<div style="font-family:\'IBM Plex Mono\',monospace;font-weight:700;font-size:13.5px;color:var(--primary-deep);">' + cnpjMoney(p.valorPago, hidden) + '</div>' +
@@ -13886,8 +14917,12 @@ function renderCnpjContasSobraView(snap, hidden){
   var t = snap.totals;
   var compLabel = cnpjMonthNameCap(snap.compYear, snap.compMonth);
   var taxLabel = cnpjMonthNameCap(snap.taxYear, snap.taxMonth);
-  var negReal = t.sobraFinal < 0;
-  var negPrev = t.sobraPrevistaFinal < 0;
+  var sobraRealCarteira = t.sobraCarteiraReal !== undefined ? t.sobraCarteiraReal : t.sobraFinal;
+  var sobraPrevCarteira = t.sobraCarteiraPrevista !== undefined ? t.sobraCarteiraPrevista : t.sobraPrevistaFinal;
+  var extraTotal = t.totalRendasExtras || 0;
+  var extraRec = t.totalRendasExtrasRecebidas || 0;
+  var negReal = sobraRealCarteira < 0;
+  var negPrev = sobraPrevCarteira < 0;
   var totalObrigPrev = cnpjRound2(t.totalImpostosGeralPrevisto + t.totalDespesas);
 
   var waterfallRealHtml = '<div class="cnpj-waterfall-card' + (negReal ? ' negative' : '') + '">' +
@@ -13896,10 +14931,13 @@ function renderCnpjContasSobraView(snap, hidden){
     '<div class="cnpj-subtotal-line"><span>Faturamento Recebido (' + escapeHtml(compLabel) + ')</span><span class="v">' + cnpjMoney(t.totalRecebidoGeral, hidden) + '</span></div>' +
     '<div class="cnpj-subtotal-line"><span>(&minus;) Impostos Reais (INSS + ISS + CBS + IBS)</span><span class="v" style="color:var(--danger);">&minus; ' + cnpjMoney(t.totalImpostosGeral, hidden) + '</span></div>' +
     '<div class="cnpj-subtotal-line"><span>(=) Saldo após Impostos (Real)</span><span class="v">' + cnpjMoney(t.liquidoAposImpostos, hidden) + '</span></div>' +
+    (extraRec > 0
+      ? '<div class="cnpj-subtotal-line" style="color:var(--success-ink);"><span>(+) Outros Ganhos Recebidos (sem imposto)</span><span class="v" style="color:var(--success-ink);">+ ' + cnpjMoney(extraRec, hidden) + '</span></div>'
+      : '') +
     '<div class="cnpj-subtotal-line"><span>(&minus;) Contas Fixas &amp; Outros Gastos</span><span class="v" style="color:var(--danger);">&minus; ' + cnpjMoney(t.totalDespesas, hidden) + '</span></div>' +
     '<div class="cnpj-subtotal-line strong" style="font-size:15px;">' +
       '<span>(=) Sobra Líquida Final (Real)</span>' +
-      '<span class="v" style="font-size:17px;color:' + (negReal ? 'var(--danger)' : 'var(--success-ink)') + ';">' + cnpjMoney(t.sobraFinal, hidden) + '</span>' +
+      '<span class="v" style="font-size:17px;color:' + (negReal ? 'var(--danger)' : 'var(--success-ink)') + ';">' + cnpjMoney(sobraRealCarteira, hidden) + '</span>' +
     '</div>' +
     '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line-strong);font-size:11px;color:var(--ink-soft);">' +
       '<span>Já pago (impostos + contas): <b style="color:var(--success-ink);">' + cnpjMoney(t.totalJaPago, hidden) + '</b></span>' +
@@ -13913,10 +14951,13 @@ function renderCnpjContasSobraView(snap, hidden){
     '<div class="cnpj-subtotal-line"><span>Faturamento Previsto (' + escapeHtml(compLabel) + ')</span><span class="v">' + cnpjMoney(t.totalPrevistoGeral, hidden) + '</span></div>' +
     '<div class="cnpj-subtotal-line"><span>(&minus;) Impostos Previstos (INSS + ISS + CBS + IBS)</span><span class="v" style="color:var(--danger);">&minus; ' + cnpjMoney(t.totalImpostosGeralPrevisto, hidden) + '</span></div>' +
     '<div class="cnpj-subtotal-line"><span>(=) Saldo Previsto após Impostos</span><span class="v">' + cnpjMoney(t.liquidoPrevistoAposImpostos, hidden) + '</span></div>' +
+    (extraTotal > 0
+      ? '<div class="cnpj-subtotal-line" style="color:var(--success-ink);"><span>(+) Outros Ganhos / Rendas Extras (sem imposto)</span><span class="v" style="color:var(--success-ink);">+ ' + cnpjMoney(extraTotal, hidden) + '</span></div>'
+      : '') +
     '<div class="cnpj-subtotal-line"><span>(&minus;) Contas Fixas &amp; Outros Gastos</span><span class="v" style="color:var(--danger);">&minus; ' + cnpjMoney(t.totalDespesas, hidden) + '</span></div>' +
     '<div class="cnpj-subtotal-line strong" style="font-size:15px;">' +
       '<span>(=) Sobra Líquida Final (Prevista)</span>' +
-      '<span class="v" style="font-size:17px;color:' + (negPrev ? 'var(--danger)' : 'var(--accent-ink)') + ';">' + cnpjMoney(t.sobraPrevistaFinal, hidden) + '</span>' +
+      '<span class="v" style="font-size:17px;color:' + (negPrev ? 'var(--danger)' : 'var(--accent-ink)') + ';">' + cnpjMoney(sobraPrevCarteira, hidden) + '</span>' +
     '</div>' +
     '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line-strong);font-size:11px;color:var(--ink-soft);">' +
       '<span>Obrigações previstas (impostos + contas): <b style="color:var(--primary-deep);">' + cnpjMoney(totalObrigPrev, hidden) + '</b></span>' +
@@ -13924,41 +14965,64 @@ function renderCnpjContasSobraView(snap, hidden){
     '</div>' +
   '</div>';
 
-  var waterfallHtml = waterfallRealHtml + waterfallPrevHtml;
+  var waterfallHtml = waterfallPrevHtml + waterfallRealHtml;
 
   var fixedBills = snap.expenses.filter(function(e){ return e.fixo; });
   var customBills = snap.expenses.filter(function(e){ return !e.fixo; });
+  var extraIncomes = Array.isArray(snap.extraIncomes) ? snap.extraIncomes : [];
 
   var fixedHtml = '<div class="card">' +
     '<div class="cnpj-section-head">' +
-      '<div class="cnpj-section-title"><span>&#128204;</span><span>Gastos Fixos da Scarlet (Editáveis)</span></div>' +
+      '<div class="cnpj-section-title"><span>&#128204;</span><span>Gastos Fixos da Scarlet</span></div>' +
     '</div>' +
-    '<div style="font-size:11.5px;color:var(--ink-soft);margin-bottom:10px;">Marque se já foi pago e ajuste o valor caso varie neste mês.</div>' +
+    '<div style="font-size:11.5px;color:var(--ink-soft);margin-bottom:10px;">Selecione se já foi pago e ajuste o valor ou vencimento caso varie neste mês.</div>' +
     fixedBills.map(function(b){
+      var isNativeFixed = !!b.fixedKey;
+      var editFn = isNativeFixed ? ('editCnpjFixedExpenseName(\'' + b.fixedKey + '\')') : ('editCnpjOtherExpenseName(\'' + escapeHtml(b.id) + '\')');
+      var dueFn = isNativeFixed ? ('updateCnpjFixedExpenseDue(\'' + b.fixedKey + '\', this.value)') : ('updateCnpjOtherExpenseDue(\'' + escapeHtml(b.id) + '\', this.value)');
+      var toggleFn = isNativeFixed ? ('toggleCnpjFixedExpensePaid(\'' + b.fixedKey + '\')') : ('toggleCnpjOtherExpensePaid(\'' + escapeHtml(b.id) + '\')');
+      var valFn = isNativeFixed ? ('updateCnpjFixedExpenseValue(\'' + b.fixedKey + '\', this.value)') : ('updateCnpjOtherExpenseValue(\'' + escapeHtml(b.id) + '\', this.value)');
+      var recPill = !isNativeFixed ? ' <span class="badge pendente" style="font-size:9.5px;margin-left:3px;">&#128257; Fixo</span>' : '';
+      var delBtn = !isNativeFixed ? '<button type="button" class="btn small ghost" style="color:var(--danger);padding:6px 8px;height:36px;" onclick="deleteCnpjOtherExpense(\'' + escapeHtml(b.id) + '\')" title="Excluir gasto recorrente">&#128465;&#65039;</button>' : '';
       return '<div class="cnpj-bill-row' + (b.pago ? ' paid' : '') + '">' +
-        '<input type="checkbox" class="cnpj-chk green" ' + (b.pago ? 'checked' : '') + ' onchange="toggleCnpjFixedExpensePaid(\'' + b.fixedKey + '\')" title="Marcar como pago">' +
         '<div style="flex:1;min-width:0;">' +
-          '<div style="font-weight:700;font-size:13.5px;color:var(--ink);">' + escapeHtml(b.nome) + '</div>' +
+          '<div class="cnpj-bill-name-row">' +
+            '<div style="font-weight:700;font-size:13.5px;color:var(--ink);word-break:break-word;">' + escapeHtml(b.nome) + recPill + '</div>' +
+            '<button type="button" class="cnpj-bill-edit-btn" onclick="' + editFn + '" title="Editar nome do gasto" aria-label="Editar nome de ' + escapeHtml(b.nome) + '">&#9998;</button>' +
+          '</div>' +
           '<div style="font-size:11px;color:var(--ink-soft);">' + (b.pago ? ('&#10003; Pago' + (b.pagoEm ? ' em ' + formatDateBR(b.pagoEm) : '')) : 'Pendente neste mês') + '</div>' +
+          '<label class="cnpj-due-wrap" title="Data de vencimento (opcional)">' +
+            '<span>Venc.</span>' +
+            '<input type="date" class="cnpj-due-inp" value="' + escapeHtml(b.vencimento || '') + '" onchange="' + dueFn + '" aria-label="Data de vencimento de ' + escapeHtml(b.nome) + '">' +
+          '</label>' +
         '</div>' +
         '<div class="cnpj-bill-controls">' +
+          '<button type="button" class="cnpj-paid-toggle' + (b.pago ? ' paid' : '') + '" aria-pressed="' + (b.pago ? 'true' : 'false') + '" onclick="' + toggleFn + '" title="Alternar status de pagamento">' + (b.pago ? '&#10003; Pago' : '&#9675; Pago') + '</button>' +
           '<span style="font-size:11.5px;color:var(--ink-soft);font-weight:700;">R$</span>' +
-          '<input type="number" step="0.01" min="0" inputmode="decimal" class="cnpj-bill-val-inp" value="' + Number(b.valor).toFixed(2) + '" onchange="updateCnpjFixedExpenseValue(\'' + b.fixedKey + '\', this.value)" aria-label="Valor de ' + escapeHtml(b.nome) + '">' +
+          '<input type="number" step="0.01" min="0" inputmode="decimal" class="cnpj-bill-val-inp" value="' + Number(b.valor).toFixed(2) + '" onchange="' + valFn + '" aria-label="Valor de ' + escapeHtml(b.nome) + '">' +
+          delBtn +
         '</div>' +
       '</div>';
     }).join('') +
   '</div>';
 
   var customListHtml = customBills.length === 0
-    ? '<div style="font-size:12px;color:var(--ink-soft);text-align:center;padding:8px 0 2px;">Nenhum outro gasto lançado em ' + escapeHtml(taxLabel) + '.</div>'
+    ? '<div style="font-size:12px;color:var(--ink-soft);text-align:center;padding:8px 0 2px;">Nenhum outro gasto avulso lançado em ' + escapeHtml(taxLabel) + '.</div>'
     : customBills.map(function(b){
         return '<div class="cnpj-bill-row' + (b.pago ? ' paid' : '') + '">' +
-          '<input type="checkbox" class="cnpj-chk green" ' + (b.pago ? 'checked' : '') + ' onchange="toggleCnpjOtherExpensePaid(\'' + escapeHtml(b.id) + '\')" title="Marcar como pago">' +
           '<div style="flex:1;min-width:0;">' +
-            '<div style="font-weight:700;font-size:13px;color:var(--ink);word-break:break-word;">' + escapeHtml(b.nome) + '</div>' +
+            '<div class="cnpj-bill-name-row">' +
+              '<div style="font-weight:700;font-size:13px;color:var(--ink);word-break:break-word;">' + escapeHtml(b.nome) + '</div>' +
+              '<button type="button" class="cnpj-bill-edit-btn" onclick="editCnpjOtherExpenseName(\'' + escapeHtml(b.id) + '\')" title="Editar nome do gasto" aria-label="Editar nome de ' + escapeHtml(b.nome) + '">&#9998;</button>' +
+            '</div>' +
             '<div style="font-size:11px;color:var(--ink-soft);">' + (b.pago ? ('&#10003; Pago' + (b.pagoEm ? ' em ' + formatDateBR(b.pagoEm) : '')) : 'Pendente') + '</div>' +
+            '<label class="cnpj-due-wrap" title="Data de vencimento (opcional)">' +
+              '<span>Venc.</span>' +
+              '<input type="date" class="cnpj-due-inp" value="' + escapeHtml(b.vencimento || '') + '" onchange="updateCnpjOtherExpenseDue(\'' + escapeHtml(b.id) + '\', this.value)" aria-label="Data de vencimento de ' + escapeHtml(b.nome) + '">' +
+            '</label>' +
           '</div>' +
           '<div class="cnpj-bill-controls">' +
+            '<button type="button" class="cnpj-paid-toggle' + (b.pago ? ' paid' : '') + '" aria-pressed="' + (b.pago ? 'true' : 'false') + '" onclick="toggleCnpjOtherExpensePaid(\'' + escapeHtml(b.id) + '\')" title="Alternar status de pagamento">' + (b.pago ? '&#10003; Pago' : '&#9675; Pago') + '</button>' +
             '<span style="font-size:11.5px;color:var(--ink-soft);font-weight:700;">R$</span>' +
             '<input type="number" step="0.01" min="0" inputmode="decimal" class="cnpj-bill-val-inp" value="' + Number(b.valor).toFixed(2) + '" onchange="updateCnpjOtherExpenseValue(\'' + escapeHtml(b.id) + '\', this.value)" aria-label="Valor de ' + escapeHtml(b.nome) + '">' +
             '<button type="button" class="btn small ghost" style="color:var(--danger);padding:6px 8px;height:36px;" onclick="deleteCnpjOtherExpense(\'' + escapeHtml(b.id) + '\')" title="Excluir gasto">&#128465;&#65039;</button>' +
@@ -13974,16 +15038,78 @@ function renderCnpjContasSobraView(snap, hidden){
       '<input id="cnpjNewExpName" type="text" placeholder="Ex.: CREFITO, material, gasolina..." onkeydown="if(event.key===\'Enter\'){event.preventDefault();addCnpjOtherExpense();}">' +
       '<div class="money-field"><span class="prefix">R$</span><input id="cnpjNewExpVal" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0,00" onkeydown="if(event.key===\'Enter\'){event.preventDefault();addCnpjOtherExpense();}"></div>' +
     '</div>' +
+    '<label style="display:flex;align-items:center;gap:7px;margin-bottom:8px;padding:7px 10px;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-xs);cursor:pointer;font-size:11.5px;font-weight:600;color:var(--ink);text-transform:none;letter-spacing:0;">' +
+      '<input id="cnpjNewExpRecurrent" type="checkbox" style="width:16px;height:16px;accent-color:var(--primary);margin:0;flex-shrink:0;">' +
+      '<span>&#128257; Este gasto é recorrente (repete todo mês como a Psicóloga)?</span>' +
+    '</label>' +
     '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:' + (customBills.length > 0 ? '12px' : '4px') + ';">' +
-      '<label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-soft);cursor:pointer;margin:0;">' +
-        '<input id="cnpjNewExpPaid" type="checkbox" class="cnpj-chk green" style="width:16px;height:16px;min-width:16px;min-height:16px;margin:0;"> Já está pago' +
-      '</label>' +
+      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+        '<input id="cnpjNewExpPaid" type="hidden" value="0">' +
+        '<button type="button" id="cnpjNewExpPaidBtn" class="cnpj-paid-toggle" aria-pressed="false" onclick="toggleCnpjNewExpPaidBtn()" title="Marcar se já foi pago">&#9675; Pago</button>' +
+        '<label class="cnpj-due-wrap" style="margin-top:0;" title="Data de vencimento (opcional)">' +
+          '<span>Venc.</span>' +
+          '<input id="cnpjNewExpDue" type="date" class="cnpj-due-inp" aria-label="Data de vencimento do novo gasto">' +
+        '</label>' +
+      '</div>' +
       '<button type="button" class="btn small primary" style="height:36px;padding:0 14px;" onclick="addCnpjOtherExpense()">+ Adicionar gasto</button>' +
     '</div>' +
     customListHtml +
   '</div>';
 
-  return waterfallHtml + fixedHtml + otherHtml;
+  var extraIncomeListHtml = extraIncomes.length === 0
+    ? '<div style="font-size:12px;color:var(--ink-soft);text-align:center;padding:8px 0 2px;">Nenhuma renda extra lançada em ' + escapeHtml(taxLabel) + '.</div>'
+    : extraIncomes.map(function(inc){
+        var recBadge = inc.recorrente ? ' <span class="badge pago" style="font-size:9.5px;margin-left:3px;">&#128257; Recorrente</span>' : '';
+        return '<div class="cnpj-bill-row' + (inc.recebido ? ' paid' : '') + '">' +
+          '<div style="flex:1;min-width:0;">' +
+            '<div class="cnpj-bill-name-row">' +
+              '<div style="font-weight:700;font-size:13px;color:var(--ink);word-break:break-word;">' + escapeHtml(inc.nome) + recBadge + '</div>' +
+              '<button type="button" class="cnpj-bill-edit-btn" onclick="editCnpjExtraIncomeName(\'' + escapeHtml(inc.id) + '\')" title="Editar nome do ganho" aria-label="Editar nome de ' + escapeHtml(inc.nome) + '">&#9998;</button>' +
+            '</div>' +
+            '<div style="font-size:11px;color:' + (inc.recebido ? 'var(--success-ink)' : 'var(--ink-soft)') + ';">' + (inc.recebido ? '&#10003; Recebido (soma no Real e Previsto)' : 'Previsto (soma apenas no Previsto)') + '</div>' +
+            '<label class="cnpj-due-wrap" title="Data (opcional)">' +
+              '<span>Data</span>' +
+              '<input type="date" class="cnpj-due-inp" value="' + escapeHtml(inc.data || '') + '" onchange="updateCnpjExtraIncomeDate(\'' + escapeHtml(inc.id) + '\', this.value)" aria-label="Data de ' + escapeHtml(inc.nome) + '">' +
+            '</label>' +
+          '</div>' +
+          '<div class="cnpj-bill-controls">' +
+            '<button type="button" class="cnpj-paid-toggle' + (inc.recebido ? ' paid' : '') + '" aria-pressed="' + (inc.recebido ? 'true' : 'false') + '" onclick="toggleCnpjExtraIncomeReceived(\'' + escapeHtml(inc.id) + '\')" title="Alternar recebido/previsto">' + (inc.recebido ? '&#10003; Recebido' : '&#9675; Recebido') + '</button>' +
+            '<span style="font-size:11.5px;color:var(--success-ink);font-weight:700;">R$</span>' +
+            '<input type="number" step="0.01" min="0" inputmode="decimal" class="cnpj-bill-val-inp" value="' + Number(inc.valor).toFixed(2) + '" onchange="updateCnpjExtraIncomeValue(\'' + escapeHtml(inc.id) + '\', this.value)" aria-label="Valor de ' + escapeHtml(inc.nome) + '">' +
+            '<button type="button" class="btn small ghost" style="color:var(--danger);padding:6px 8px;height:36px;" onclick="deleteCnpjExtraIncome(\'' + escapeHtml(inc.id) + '\')" title="Excluir ganho">&#128465;&#65039;</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+
+  var extraIncomeHtml = '<div class="card">' +
+    '<div class="cnpj-section-head">' +
+      '<div class="cnpj-section-title"><span>&#128176;</span><span>Outros Ganhos / Rendas Extras</span></div>' +
+      (extraTotal > 0 ? '<span class="badge pago">+ ' + cnpjMoney(extraTotal, hidden) + '</span>' : '') +
+    '</div>' +
+    '<div style="font-size:11.5px;color:var(--ink-soft);margin-bottom:10px;line-height:1.4;">Não afeta impostos, Receita Saúde nem atendimentos — entra apenas no panorama geral da Carteira.</div>' +
+    '<div class="cnpj-add-exp-grid">' +
+      '<input id="cnpjNewIncName" type="text" placeholder="Ex.: renda extra, reembolso, rendimento..." onkeydown="if(event.key===\'Enter\'){event.preventDefault();addCnpjExtraIncome();}">' +
+      '<div class="money-field"><span class="prefix">R$</span><input id="cnpjNewIncVal" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0,00" onkeydown="if(event.key===\'Enter\'){event.preventDefault();addCnpjExtraIncome();}"></div>' +
+    '</div>' +
+    '<label style="display:flex;align-items:center;gap:7px;margin-bottom:8px;padding:7px 10px;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-xs);cursor:pointer;font-size:11.5px;font-weight:600;color:var(--ink);text-transform:none;letter-spacing:0;">' +
+      '<input id="cnpjNewIncRecurrent" type="checkbox" style="width:16px;height:16px;accent-color:var(--success);margin:0;flex-shrink:0;">' +
+      '<span>&#128257; Este ganho é recorrente (repete todo mês)?</span>' +
+    '</label>' +
+    '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:' + (extraIncomes.length > 0 ? '12px' : '4px') + ';">' +
+      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+        '<input id="cnpjNewIncReceived" type="hidden" value="1">' +
+        '<button type="button" id="cnpjNewIncRecBtn" class="cnpj-paid-toggle paid" aria-pressed="true" onclick="toggleCnpjNewIncPaidBtn()" title="Marcar se já foi recebido">&#10003; Recebido</button>' +
+        '<label class="cnpj-due-wrap" style="margin-top:0;" title="Data (opcional)">' +
+          '<span>Data</span>' +
+          '<input id="cnpjNewIncDate" type="date" class="cnpj-due-inp" aria-label="Data do ganho extra">' +
+        '</label>' +
+      '</div>' +
+      '<button type="button" class="btn small primary" style="height:36px;padding:0 14px;background:var(--success);" onclick="addCnpjExtraIncome()">+ Adicionar ganho</button>' +
+    '</div>' +
+    extraIncomeListHtml +
+  '</div>';
+
+  return waterfallHtml + extraIncomeHtml + fixedHtml + otherHtml;
 }
 
 function buildCnpjYearSnapshots(year, store){
@@ -14015,19 +15141,32 @@ function renderCnpjRelatorioView(snap, store, hidden){
 
   if(cnpjReportMode === 'year'){
     var ySnaps = buildCnpjYearSnapshots(snap.taxYear, store);
-    var sumRec = 0, sumInss = 0, sumIss = 0, sumCbsIbs = 0, sumImp = 0, sumDesp = 0, sumSobra = 0;
+    var sumPrev = 0, sumRec = 0, sumInss = 0, sumIss = 0, sumCbs = 0, sumIbs = 0, sumImp = 0, sumDesp = 0, sumSobra = 0, sumSobraPrev = 0;
+    var expenseByLabel = {};
+    var expenseLabelOrder = [];
     var rows = ySnaps.map(function(s){
-      var cbsIbs = cnpjRound2(s.totals.totalCbs + s.totals.totalIbs);
+      sumPrev = cnpjRound2(sumPrev + s.totals.totalPrevistoGeral);
       sumRec = cnpjRound2(sumRec + s.totals.totalRecebidoGeral);
       sumInss = cnpjRound2(sumInss + s.inss.valor);
       sumIss = cnpjRound2(sumIss + s.totals.totalIss);
-      sumCbsIbs = cnpjRound2(sumCbsIbs + cbsIbs);
+      sumCbs = cnpjRound2(sumCbs + s.totals.totalCbs);
+      sumIbs = cnpjRound2(sumIbs + s.totals.totalIbs);
       sumImp = cnpjRound2(sumImp + s.totals.totalImpostosGeral);
       sumDesp = cnpjRound2(sumDesp + s.totals.totalDespesas);
       sumSobra = cnpjRound2(sumSobra + s.totals.sobraFinal);
+      sumSobraPrev = cnpjRound2(sumSobraPrev + s.totals.sobraPrevistaFinal);
+      (s.expenses || []).forEach(function(exp){
+        var lbl = String(exp && exp.nome || '').trim();
+        if(!lbl || !(exp.valor > 0)) return;
+        if(!Object.prototype.hasOwnProperty.call(expenseByLabel, lbl)){
+          expenseByLabel[lbl] = 0;
+          expenseLabelOrder.push(lbl);
+        }
+        expenseByLabel[lbl] = cnpjRound2(expenseByLabel[lbl] + exp.valor);
+      });
       var mShort = cnpjMonthNameCap(s.taxYear, s.taxMonth).substring(0, 3);
       return '<tr>' +
-        '<td>' + escapeHtml(mShort) + '/' + s.taxYear + '</td>' +
+        '<td>' + escapeHtml(mShort) + '</td>' +
         '<td>' + cnpjMoney(s.totals.totalRecebidoGeral, hidden) + '</td>' +
         '<td style="color:var(--danger);">' + cnpjMoney(s.totals.totalImpostosGeral, hidden) + '</td>' +
         '<td>' + cnpjMoney(s.totals.totalDespesas, hidden) + '</td>' +
@@ -14035,28 +15174,43 @@ function renderCnpjRelatorioView(snap, store, hidden){
       '</tr>';
     }).join('');
 
+    var expenseBreakdownHtml = expenseLabelOrder.map(function(lbl){
+      return '<div class="cnpj-subtotal-line sub-item"><span>&bull; ' + escapeHtml(lbl) + '</span><span class="v">' + cnpjMoney(expenseByLabel[lbl], hidden) + '</span></div>';
+    }).join('');
+
     return switcherHtml + actionsHtml +
       '<div class="card">' +
         '<div class="cnpj-section-title" style="margin-bottom:8px;">&#128202; Relatório Anual de Impostos &amp; Contas · ' + snap.taxYear + '</div>' +
-        '<div style="overflow-x:auto;">' +
-          '<table class="cnpj-tax-table">' +
+        '<div class="cnpj-table-wrap">' +
+          '<table class="cnpj-tax-table cnpj-annual-table">' +
             '<thead><tr><th>Mês</th><th>Recebido</th><th>Impostos</th><th>Contas</th><th>Sobra</th></tr></thead>' +
             '<tbody>' + rows +
               '<tr class="total-row">' +
                 '<td>TOTAL</td>' +
                 '<td>' + cnpjMoney(sumRec, hidden) + '</td>' +
-                '<td>' + cnpjMoney(sumImp, hidden) + '</td>' +
+                '<td style="color:var(--danger);">' + cnpjMoney(sumImp, hidden) + '</td>' +
                 '<td>' + cnpjMoney(sumDesp, hidden) + '</td>' +
-                '<td>' + cnpjMoney(sumSobra, hidden) + '</td>' +
+                '<td style="color:' + (sumSobra >= 0 ? 'var(--success-ink)' : 'var(--danger)') + ';">' + cnpjMoney(sumSobra, hidden) + '</td>' +
               '</tr>' +
             '</tbody>' +
           '</table>' +
         '</div>' +
         '<div class="cnpj-subtotal-box" style="margin-top:12px;">' +
-          '<div class="cnpj-subtotal-line"><span>Total INSS (' + snap.taxYear + ')</span><span class="v">' + cnpjMoney(sumInss, hidden) + '</span></div>' +
-          '<div class="cnpj-subtotal-line"><span>Total ISS Ribeirão Preto (2%)</span><span class="v">' + cnpjMoney(sumIss, hidden) + '</span></div>' +
-          '<div class="cnpj-subtotal-line"><span>Total CBS + IBS (4,48% + 0,04%)</span><span class="v">' + cnpjMoney(sumCbsIbs, hidden) + '</span></div>' +
-          '<div class="cnpj-subtotal-line strong"><span>Sobra Acumulada no Ano</span><span class="v">' + cnpjMoney(sumSobra, hidden) + '</span></div>' +
+          (sumPrev > sumRec
+            ? '<div class="cnpj-subtotal-line" style="color:var(--accent-ink);"><span>Total Previsto (' + snap.taxYear + ')</span><span class="v">' + cnpjMoney(sumPrev, hidden) + '</span></div>'
+            : '') +
+          '<div class="cnpj-subtotal-line"><span>Total Recebido (' + snap.taxYear + ')</span><span class="v">' + cnpjMoney(sumRec, hidden) + '</span></div>' +
+          '<div class="cnpj-subtotal-line" style="font-weight:700;color:var(--danger);"><span>Total Impostos (' + snap.taxYear + ')</span><span class="v">' + cnpjMoney(sumImp, hidden) + '</span></div>' +
+          '<div class="cnpj-subtotal-line sub-item"><span>&bull; INSS (11%)</span><span class="v">' + cnpjMoney(sumInss, hidden) + '</span></div>' +
+          '<div class="cnpj-subtotal-line sub-item"><span>&bull; ISS Ribeirão Preto (2%)</span><span class="v">' + cnpjMoney(sumIss, hidden) + '</span></div>' +
+          '<div class="cnpj-subtotal-line sub-item"><span>&bull; CBS (4,2%)</span><span class="v">' + cnpjMoney(sumCbs, hidden) + '</span></div>' +
+          '<div class="cnpj-subtotal-line sub-item"><span>&bull; IBS (0,04%)</span><span class="v">' + cnpjMoney(sumIbs, hidden) + '</span></div>' +
+          '<div class="cnpj-subtotal-line" style="font-weight:700;margin-top:4px;"><span>Total Contas &amp; Gastos (' + snap.taxYear + ')</span><span class="v">' + cnpjMoney(sumDesp, hidden) + '</span></div>' +
+          expenseBreakdownHtml +
+          (sumPrev > sumRec
+            ? '<div class="cnpj-subtotal-line strong" style="color:var(--accent-ink);"><span>Sobra Prevista no Ano</span><span class="v" style="color:' + (sumSobraPrev >= 0 ? 'var(--accent-ink)' : 'var(--danger)') + ';">' + cnpjMoney(sumSobraPrev, hidden) + '</span></div>'
+            : '') +
+          '<div class="cnpj-subtotal-line strong"><span>Sobra Acumulada no Ano</span><span class="v" style="color:' + (sumSobra >= 0 ? 'var(--success-ink)' : 'var(--danger)') + ';">' + cnpjMoney(sumSobra, hidden) + '</span></div>' +
         '</div>' +
       '</div>';
   }
@@ -14073,8 +15227,8 @@ function renderCnpjRelatorioView(snap, store, hidden){
       '<tbody>' +
         '<tr><td>INSS Autônomo (11% s/ ' + formatMoney(snap.inss.base) + ')</td><td>' + (snap.inss.pago ? '&#10003; Pago' : 'Pendente') + '</td><td>' + cnpjMoney(snap.inss.valor, hidden) + '</td></tr>' +
         '<tr><td>ISS Municipal Ribeirão Preto (2%)</td><td>' + (snap.issPago ? '&#10003; Pago' : 'Pendente') + '</td><td>' + cnpjMoney(t.totalIss, hidden) + '</td></tr>' +
-        '<tr><td>CBS (4,48% pós-ISS)</td><td>' + (snap.cbsIbsPago ? '&#10003; Pago' : 'Pendente') + '</td><td>' + cnpjMoney(t.totalCbs, hidden) + '</td></tr>' +
-        '<tr><td>IBS (0,04% pós-ISS)</td><td>' + (snap.cbsIbsPago ? '&#10003; Pago' : 'Pendente') + '</td><td>' + cnpjMoney(t.totalIbs, hidden) + '</td></tr>' +
+        '<tr><td>CBS (4,2%)</td><td>' + (snap.cbsIbsPago ? '&#10003; Pago' : 'Pendente') + '</td><td>' + cnpjMoney(t.totalCbs, hidden) + '</td></tr>' +
+        '<tr><td>IBS (0,04%)</td><td>' + (snap.cbsIbsPago ? '&#10003; Pago' : 'Pendente') + '</td><td>' + cnpjMoney(t.totalIbs, hidden) + '</td></tr>' +
         '<tr class="total-row"><td>Total Impostos (Carga efetiva: ' + aliqEfetiva + ')</td><td></td><td>' + cnpjMoney(t.totalImpostosGeral, hidden) + '</td></tr>' +
       '</tbody>' +
     '</table></div>' +
@@ -14165,8 +15319,8 @@ function copyCnpjReportSummary(){
       'IMPOSTOS DO MÊS (REAL):',
       '• INSS (11% s/ ' + formatMoney(snap.inss.base) + ' - venc. ' + snap.inss.dueDate.br + '): ' + formatMoney(snap.inss.valor) + ' [' + (snap.inss.pago ? 'PAGO' : 'PENDENTE') + ']',
       '• ISS Ribeirão Preto (2%): ' + formatMoney(t.totalIss) + ' [' + (snap.issPago ? 'PAGO' : 'PENDENTE') + ']',
-      '• CBS (4,48% pós-ISS): ' + formatMoney(t.totalCbs) + ' [' + (snap.cbsIbsPago ? 'PAGO' : 'PENDENTE') + ']',
-      '• IBS (0,04% pós-ISS): ' + formatMoney(t.totalIbs) + ' [' + (snap.cbsIbsPago ? 'PAGO' : 'PENDENTE') + ']',
+      '• CBS (4,2%): ' + formatMoney(t.totalCbs) + ' [' + (snap.cbsIbsPago ? 'PAGO' : 'PENDENTE') + ']',
+      '• IBS (0,04%): ' + formatMoney(t.totalIbs) + ' [' + (snap.cbsIbsPago ? 'PAGO' : 'PENDENTE') + ']',
       'Total Impostos (Real): ' + formatMoney(t.totalImpostosGeral) + ' (Previsto: ' + formatMoney(t.totalImpostosGeralPrevisto) + ')',
       'Líquido após Impostos (Real): ' + formatMoney(t.liquidoAposImpostos) + ' (Previsto: ' + formatMoney(t.liquidoPrevistoAposImpostos) + ')',
       '',
@@ -14310,8 +15464,8 @@ function exportCnpjReportPDF(){
     ], [
       ['INSS Autônomo (Cód. 1163)', '11% s/ ' + formatMoney(snap.inss.base) + ' (dia 15)', snap.inss.pago ? 'Pago' : 'Pendente', formatMoney(snap.inss.valor)],
       ['ISS Ribeirão Preto', '2% s/ faturamento', snap.issPago ? 'Pago' : 'Pendente', formatMoney(t.totalIss)],
-      ['CBS', '4,48% s/ saldo pós-ISS', snap.cbsIbsPago ? 'Pago' : 'Pendente', formatMoney(t.totalCbs)],
-      ['IBS', '0,04% s/ saldo pós-ISS', snap.cbsIbsPago ? 'Pago' : 'Pendente', formatMoney(t.totalIbs)],
+      ['CBS', '4,2%', snap.cbsIbsPago ? 'Pago' : 'Pendente', formatMoney(t.totalCbs)],
+      ['IBS', '0,04%', snap.cbsIbsPago ? 'Pago' : 'Pendente', formatMoney(t.totalIbs)],
       ['TOTAL DE IMPOSTOS', '', '', formatMoney(t.totalImpostosGeral)]
     ], ['left', 'left', 'right', 'right'], true);
 
@@ -14446,17 +15600,20 @@ async function init(){
   var startTime = 0;
   var isTracking = false;
   var isHorizontalDrag = false;
+  var isCnpjSubMode = false;
   var activeViewEl = null;
 
   var TAB_ORDER = ['agenda', 'pacientes', 'evolucoes', 'financeiro'];
 
   function getActiveView(){
+    if(currentTab === 'cnpjTecnico'){
+      return document.getElementById('cnpjContentRoot');
+    }
     return document.getElementById('tab' + capitalize(currentTab) + 'View');
   }
 
   document.addEventListener('touchstart', function(e){
     if(!e.touches || e.touches.length !== 1) return;
-    if(currentTab === 'cnpjTecnico') return;
 
     // Não acionar carrossel se modal estiver aberto
     var modalRoot = document.getElementById('modalRoot');
@@ -14466,10 +15623,17 @@ async function init(){
     var target = e.target;
     if(target && target.closest && target.closest('input, textarea, select, button, .horizontal-scroll, #calDaysScroll, .evo-photo-preview, .modal')) return;
 
+    // Dentro do CNPJ Técnico, só bloqueia o swipe se o toque estiver numa tabela que realmente transborda horizontalmente
+    if(currentTab === 'cnpjTecnico' && target && target.closest){
+      var tblWrap = target.closest('.cnpj-table-wrap');
+      if(tblWrap && tblWrap.scrollWidth > tblWrap.clientWidth + 2) return;
+    }
+
     startX = e.touches[0].clientX;
     startY = e.touches[0].clientY;
     currentX = startX;
     startTime = Date.now();
+    isCnpjSubMode = (currentTab === 'cnpjTecnico');
     isTracking = true;
     isHorizontalDrag = false;
     activeViewEl = getActiveView();
@@ -14495,9 +15659,11 @@ async function init(){
 
     if(isHorizontalDrag){
       // Limita arrasto elástico nas pontas (primeira e última abas)
-      var idx = TAB_ORDER.indexOf(currentTab);
+      var order = isCnpjSubMode ? CNPJ_SUBTAB_ORDER : TAB_ORDER;
+      var curKey = isCnpjSubMode ? (cnpjActiveSubTab || 'impostos') : currentTab;
+      var idx = order.indexOf(curKey);
       var factor = 1;
-      if((idx === 0 && deltaX > 0) || (idx === TAB_ORDER.length - 1 && deltaX < 0)){
+      if((idx === 0 && deltaX > 0) || (idx === order.length - 1 && deltaX < 0)){
         factor = 0.25; // Resistência elástica
       }
       activeViewEl.style.transition = 'none';
@@ -14513,33 +15679,48 @@ async function init(){
     var deltaX = endX - startX;
     var duration = Date.now() - startTime;
     var targetView = activeViewEl;
+    var cnpjMode = isCnpjSubMode;
     activeViewEl = null;
 
     if(isHorizontalDrag && targetView){
-      // Condições para mudar de aba no carrossel:
-      // Distância >= 45px ou arraste rápido (flick) > 30px em até 250ms
-      var isSwipeAction = (Math.abs(deltaX) >= 45 && duration <= 500) || (Math.abs(deltaX) >= 30 && duration <= 250);
-      var idx = TAB_ORDER.indexOf(currentTab);
-      if(idx === -1) idx = 0;
+      if(cnpjMode){
+        var cnpjSwipe = resolveCnpjSubTabSwipe(cnpjActiveSubTab || 'impostos', deltaX, duration);
+        if(cnpjSwipe){
+          var exitX = cnpjSwipe.dir === 'next' ? '-40px' : '40px';
+          targetView.style.transition = 'transform 0.14s ease, opacity 0.14s ease';
+          targetView.style.transform = 'translate3d(' + exitX + ', 0, 0)';
+          targetView.style.opacity = '0';
+          setTimeout(function(){
+            switchCnpjSubTab(cnpjSwipe.nextTab, cnpjSwipe.dir);
+          }, 110);
+          return;
+        }
+      } else {
+        // Condições para mudar de aba no carrossel:
+        // Distância >= 45px ou arraste rápido (flick) > 30px em até 250ms
+        var isSwipeAction = (Math.abs(deltaX) >= 45 && duration <= 500) || (Math.abs(deltaX) >= 30 && duration <= 250);
+        var idx = TAB_ORDER.indexOf(currentTab);
+        if(idx === -1) idx = 0;
 
-      if(isSwipeAction && deltaX < 0 && idx < TAB_ORDER.length - 1){
-        // Desliza para a esquerda -> Próxima aba
-        targetView.style.transition = 'transform 0.14s ease, opacity 0.14s ease';
-        targetView.style.transform = 'translate3d(-40px, 0, 0)';
-        targetView.style.opacity = '0';
-        setTimeout(function(){
-          switchMainTab(TAB_ORDER[idx + 1], 'next');
-        }, 110);
-        return;
-      } else if(isSwipeAction && deltaX > 0 && idx > 0){
-        // Desliza para a direita -> Aba anterior
-        targetView.style.transition = 'transform 0.14s ease, opacity 0.14s ease';
-        targetView.style.transform = 'translate3d(40px, 0, 0)';
-        targetView.style.opacity = '0';
-        setTimeout(function(){
-          switchMainTab(TAB_ORDER[idx - 1], 'prev');
-        }, 110);
-        return;
+        if(isSwipeAction && deltaX < 0 && idx < TAB_ORDER.length - 1){
+          // Desliza para a esquerda -> Próxima aba
+          targetView.style.transition = 'transform 0.14s ease, opacity 0.14s ease';
+          targetView.style.transform = 'translate3d(-40px, 0, 0)';
+          targetView.style.opacity = '0';
+          setTimeout(function(){
+            switchMainTab(TAB_ORDER[idx + 1], 'next');
+          }, 110);
+          return;
+        } else if(isSwipeAction && deltaX > 0 && idx > 0){
+          // Desliza para a direita -> Aba anterior
+          targetView.style.transition = 'transform 0.14s ease, opacity 0.14s ease';
+          targetView.style.transform = 'translate3d(40px, 0, 0)';
+          targetView.style.opacity = '0';
+          setTimeout(function(){
+            switchMainTab(TAB_ORDER[idx - 1], 'prev');
+          }, 110);
+          return;
+        }
       }
 
       // Retorno suave com efeito mola se não atingiu o limiar

@@ -1753,16 +1753,16 @@ describe('CNPJ Técnico — Impostos 2027+, Receita Saúde, Contas e Relatório 
     assert.equal(sb.shouldAutoFetchMinWage(2027, { manual: true }, new Date(2027, 0, 2)), false);
   });
 
-  test('cálculo em cascata por paciente: ISS 2% -> saldo pós-ISS -> CBS 4,48% e IBS 0,04%', () => {
+  test('cálculo em cascata por paciente: ISS 2% -> saldo pós-ISS -> CBS 4,2% (40% de 10,5%) e IBS 0,04%', () => {
     const sb = loadCnpjSandbox();
     const tx = sb.computeCnpjPatientTaxes(1000.00);
     assert.equal(tx.bruto, 1000.00);
     assert.equal(tx.iss, 20.00);         // 2% de 1000
     assert.equal(tx.basePosIss, 980.00); // 1000 - 20
-    assert.equal(tx.cbs, 43.90);         // 4,48% de 980 = 43.904 -> 43.90
+    assert.equal(tx.cbs, 41.16);         // 4,2% de 980 = 41.16
     assert.equal(tx.ibs, 0.39);          // 0,04% de 980 = 0.392 -> 0.39
-    assert.equal(tx.totalImpostos, 64.29);
-    assert.equal(tx.liquido, 935.71);
+    assert.equal(tx.totalImpostos, 61.55);
+    assert.equal(tx.liquido, 938.45);
   });
 
   test('snapshot completo: 7 pacientes atendidos, 1 desmarcado, Receita Saúde, Psicóloga/Tesouro + gasto extra e Sobra Final', () => {
@@ -1820,25 +1820,25 @@ describe('CNPJ Técnico — Impostos 2027+, Receita Saúde, Contas e Relatório 
     // Previsto geral = 1000 + 1000 + (400+200) = 2600
     assert.equal(snap.totals.totalPrevistoGeral, 2600.00);
 
-    // Impostos selecionados: p1 (1000 -> ISS 20, CBS 43.90, IBS 0.39 = 64.29) + p2 (800 -> ISS 16, base 784, CBS 35.12, IBS 0.31 = 51.43)
+    // Impostos selecionados: p1 (1000 -> ISS 20, CBS 41.16, IBS 0.39 = 61.55) + p2 (800 -> ISS 16, base 784, CBS 32.93, IBS 0.31 = 49.24)
     assert.equal(snap.totals.totalIss, 36.00);
-    assert.equal(snap.totals.totalCbs, 79.02);
+    assert.equal(snap.totals.totalCbs, 74.09);
     assert.equal(snap.totals.totalIbs, 0.70);
-    assert.equal(snap.totals.totalImpostosNotas, 115.72);
+    assert.equal(snap.totals.totalImpostosNotas, 110.79);
     assert.equal(snap.inss.valor, 191.84);
     assert.equal(snap.inss.pago, true);
-    assert.equal(snap.totals.totalImpostosGeral, 307.56);
+    assert.equal(snap.totals.totalImpostosGeral, 302.63);
 
-    // Líquido após impostos = 2200 - 307.56 = 1892.44
-    assert.equal(snap.totals.liquidoAposImpostos, 1892.44);
+    // Líquido após impostos = 2200 - 302.63 = 1897.37
+    assert.equal(snap.totals.liquidoAposImpostos, 1897.37);
 
     // Contas = 650 + 150 + 100 = 900 (pagas = 750, pendentes = 150)
     assert.equal(snap.totals.totalDespesas, 900.00);
     assert.equal(snap.totals.totalDespesasPagas, 750.00);
     assert.equal(snap.totals.totalDespesasPendentes, 150.00);
 
-    // Sobra Final = 1892.44 - 900 = 992.44
-    assert.equal(snap.totals.sobraFinal, 992.44);
+    // Sobra Final = 1897.37 - 900 = 997.37
+    assert.equal(snap.totals.sobraFinal, 997.37);
   });
 
   test('abas Impostos e Contas & Sobra separam visualmente e calculam Real vs Previsto (v83)', () => {
@@ -1848,6 +1848,8 @@ describe('CNPJ Técnico — Impostos 2027+, Receita Saúde, Contas e Relatório 
     assert.ok(html.includes('Sobra Prevista'), 'card Sobra Prevista presente na sub-aba Impostos');
     assert.ok(html.includes('Sobra Real da Scarlet'), 'bloco separado Sobra Real da Scarlet presente em Contas & Sobra');
     assert.ok(html.includes('Sobra Prevista da Scarlet'), 'bloco separado Sobra Prevista da Scarlet presente em Contas & Sobra');
+    assert.ok(html.includes('var kpisHtml = kpisPrevistoHtml + kpisRealHtml;'), 'bloco Previsto exibido acima do Real em Impostos');
+    assert.ok(html.includes('var waterfallHtml = waterfallPrevHtml + waterfallRealHtml;'), 'bloco Previsto exibido acima do Real em Contas & Sobra');
   });
 
   test('Receita Saúde identifica a data do último recebimento referente ao mês de atendimento (mesmo se pago no mês seguinte)', () => {
@@ -1873,13 +1875,296 @@ describe('CNPJ Técnico — Impostos 2027+, Receita Saúde, Contas e Relatório 
     const gridPos = html.indexOf('<div class="cnpj-patient-grid">');
     const gridSlice = html.slice(gridPos, gridPos + 1200);
     assert.ok(
-      gridSlice.indexOf('ISS (2%)') < gridSlice.indexOf('CBS (4,48%)') &&
-      gridSlice.indexOf('CBS (4,48%)') < gridSlice.indexOf('IBS (0,04%)') &&
+      gridSlice.indexOf('ISS (2%)') < gridSlice.indexOf('CBS (4,2%)') &&
+      gridSlice.indexOf('CBS (4,2%)') < gridSlice.indexOf('IBS (0,04%)') &&
       gridSlice.indexOf('IBS (0,04%)') < gridSlice.indexOf('Base pós-ISS') &&
       gridSlice.indexOf('Base pós-ISS') < gridSlice.indexOf('Impostos Nota') &&
       gridSlice.indexOf('Impostos Nota') < gridSlice.indexOf('Líquido Nota'),
       'ordem das caixinhas: linha 1 (ISS, CBS, IBS) e linha 2 (Base pós-ISS, Impostos Nota, Líquido Nota)'
     );
     assert.ok(html.includes('CONSOLIDADO ANUAL CNPJ TÉCNICO'), 'copyCnpjReportSummary suporta modo anual');
+  });
+
+  test('efeito carrossel/swipe funciona entre as 4 sub-abas do CNPJ Técnico', () => {
+    const sb = loadCnpjSandbox();
+    assert.ok(html.includes('id="cnpjCarouselViewport"'), 'viewport de carrossel presente no CNPJ Técnico');
+    assert.ok(html.includes('class="cnpj-carousel-panel"'), 'painel animado de sub-abas presente');
+    assert.deepEqual(Array.from(sb.CNPJ_SUBTAB_ORDER), ['impostos', 'receita', 'contas', 'relatorio']);
+
+    // Swipe para a esquerda avança na ordem: impostos -> receita -> contas -> relatorio
+    assert.deepEqual({ ...sb.resolveCnpjSubTabSwipe('impostos', -60, 200) }, { nextTab: 'receita', dir: 'next' });
+    assert.deepEqual({ ...sb.resolveCnpjSubTabSwipe('receita', -35, 180) }, { nextTab: 'contas', dir: 'next' });
+    assert.deepEqual({ ...sb.resolveCnpjSubTabSwipe('contas', -70, 300) }, { nextTab: 'relatorio', dir: 'next' });
+    assert.equal(sb.resolveCnpjSubTabSwipe('relatorio', -70, 200), null, 'não avança além da última sub-aba');
+
+    // Swipe para a direita volta: relatorio -> contas -> receita -> impostos
+    assert.deepEqual({ ...sb.resolveCnpjSubTabSwipe('relatorio', 60, 200) }, { nextTab: 'contas', dir: 'prev' });
+    assert.equal(sb.resolveCnpjSubTabSwipe('impostos', 60, 200), null, 'não volta antes da primeira sub-aba');
+
+    // Arrasto curto demais não troca de aba
+    assert.equal(sb.resolveCnpjSubTabSwipe('impostos', -20, 200), null);
+  });
+
+  test('Gastos Fixos e Outros Gastos permitem editar nome, alternar botão Pago e definir vencimento discreto', () => {
+    const sb = loadCnpjSandbox();
+    assert.equal(html.includes('Gastos Fixos da Scarlet (Editáveis)'), false, 'palavra (Editáveis) removida do título');
+    assert.ok(html.includes('<span>Gastos Fixos da Scarlet</span>'), 'título limpo presente');
+    assert.ok(html.includes('editCnpjFixedExpenseName('), 'botão editar nome presente em Gastos Fixos');
+    assert.ok(html.includes('editCnpjOtherExpenseName('), 'botão editar nome presente em Outros Gastos');
+    assert.ok(html.includes('class="cnpj-paid-toggle'), 'botão Pago selecionável presente');
+    assert.ok(html.includes('id="cnpjNewExpPaidBtn"'), 'botão Pago selecionável no formulário de novo gasto');
+    assert.ok(html.includes('class="cnpj-due-inp"'), 'campo discreto de data de vencimento presente');
+
+    const normalized = sb.normalizeCnpjMonthState({
+      despesasFixas: {
+        psicologa: { nome: 'Terapia Semanal', valor: 650, pago: true, pagoEm: '2027-01-10', vencimento: '2027-01-15' },
+        tesouro: { nome: 'Tesouro Selic', valor: 150, pago: false, vencimento: '2027-01-20' }
+      },
+      outrosGastos: [
+        { id: 'exp_1', nome: 'Anuidade CREFITO', valor: 480, pago: false, vencimento: '2027-01-31' }
+      ]
+    });
+    assert.equal(normalized.despesasFixas.psicologa.nome, 'Terapia Semanal');
+    assert.equal(normalized.despesasFixas.psicologa.vencimento, '2027-01-15');
+    assert.equal(normalized.despesasFixas.tesouro.nome, 'Tesouro Selic');
+    assert.equal(normalized.despesasFixas.tesouro.vencimento, '2027-01-20');
+    assert.equal(normalized.outrosGastos[0].vencimento, '2027-01-31');
+  });
+
+  test('Relatório Anual possui tabela responsiva para todas as colunas e resumo completo com Contas e demais totais', () => {
+    assert.ok(html.includes('.cnpj-annual-table'), 'CSS responsivo .cnpj-annual-table presente');
+    assert.ok(html.includes('table-layout: fixed;'), 'largura proporcional fixa para caber no celular e desktop');
+    assert.ok(html.includes('Total Recebido (\' + snap.taxYear + \')'), 'resumo anual inclui Total Recebido');
+    assert.ok(html.includes('Total Impostos (\' + snap.taxYear + \')'), 'resumo anual inclui Total Impostos');
+    assert.ok(html.includes('Total Contas &amp; Gastos (\' + snap.taxYear + \')'), 'resumo anual inclui Total Contas & Gastos');
+    assert.ok(html.includes('expenseBreakdownHtml'), 'resumo anual lista detalhamento de cada conta/gasto do ano');
+  });
+
+  test('Aba Carteira: Nubank fixo zerado, gasto recorrente em meses futuros e rendas extras sem afetar impostos', () => {
+    const sb = loadCnpjSandbox();
+    assert.ok(html.includes('<span>&#128184;</span><span>Carteira</span>'), 'sub-aba renomeada para Carteira');
+    assert.ok(html.includes('id="cnpjNewExpRecurrent"'), 'pergunta de gasto recorrente presente em Outros Gastos');
+    assert.ok(html.includes('Outros Ganhos / Rendas Extras'), 'card de outros ganhos presente na Carteira');
+
+    // 1) Nubank como gasto fixo com valor 0 por padrão
+    const def = sb.getDefaultCnpjMonthState();
+    assert.equal(def.despesasFixas.nubank.nome, 'Nubank');
+    assert.equal(def.despesasFixas.nubank.valor, 0);
+
+    // 2) Recorrência propaga automaticamente para meses seguintes e clampa dia 31 em Fev/2027 -> 2027-02-28
+    const store = {
+      months: {},
+      minWages: {},
+      recurringExpenses: [{ id: 'rtpl_1', nome: 'Academia', valor: 120, vencimentoDia: 31, startMonth: '2027-02' }],
+      recurringIncomes: []
+    };
+    const jan = sb.getOrInitCnpjMonthState(store, '2027-01');
+    const fev = sb.getOrInitCnpjMonthState(store, '2027-02');
+    const mar = sb.getOrInitCnpjMonthState(store, '2027-03');
+    assert.equal(jan.outrosGastos.length, 0, 'recorrente não aparece antes do mês de início');
+    assert.equal(fev.outrosGastos.length, 1);
+    assert.equal(fev.outrosGastos[0].nome, 'Academia');
+    assert.equal(fev.outrosGastos[0].vencimento, '2027-02-28');
+    assert.equal(mar.outrosGastos[0].vencimento, '2027-03-31');
+
+    // 3) Outros ganhos / rendas extras NÃO afetam impostos nem faturamento — afetam apenas a Carteira
+    const pts = [{ id: 'p1', nome: 'Paciente Um', valorPadrao: '1000.00' }];
+    const ents = [{ id: 'e1', nome: 'Paciente Um', data: '2026-12-10', valor: 1000, status: 'Pago', paymentDate: '2026-12-10' }];
+    const baseSnap = sb.buildCnpjMonthSnapshot(2027, 0, ents, [], pts, null, 1744);
+    const withExtraSnap = sb.buildCnpjMonthSnapshot(2027, 0, ents, [], pts, {
+      outrosGanhos: [
+        { id: 'inc1', nome: 'Aula Extra', valor: 500, recebido: true, data: '2027-01-05' },
+        { id: 'inc2', nome: 'Reembolso Previsto', valor: 200, recebido: false, data: '2027-01-20' }
+      ]
+    }, 1744);
+
+    // Impostos e faturamento de atendimentos 100% inalterados!
+    assert.equal(withExtraSnap.totals.totalRecebidoGeral, baseSnap.totals.totalRecebidoGeral);
+    assert.equal(withExtraSnap.totals.totalPrevistoGeral, baseSnap.totals.totalPrevistoGeral);
+    assert.equal(withExtraSnap.totals.totalIss, baseSnap.totals.totalIss);
+    assert.equal(withExtraSnap.totals.totalCbs, baseSnap.totals.totalCbs);
+    assert.equal(withExtraSnap.totals.totalIbs, baseSnap.totals.totalIbs);
+    assert.equal(withExtraSnap.totals.totalImpostosGeral, baseSnap.totals.totalImpostosGeral);
+    assert.equal(withExtraSnap.totals.totalImpostosGeralPrevisto, baseSnap.totals.totalImpostosGeralPrevisto);
+    assert.equal(withExtraSnap.totals.sobraFinal, baseSnap.totals.sobraFinal);
+
+    // Apenas a Carteira reflete os ganhos extras (Real +500 recebido; Previsto +700 total)
+    assert.equal(withExtraSnap.totals.totalRendasExtrasRecebidas, 500);
+    assert.equal(withExtraSnap.totals.totalRendasExtras, 700);
+    assert.equal(withExtraSnap.totals.sobraCarteiraReal, sb.cnpjRound2(baseSnap.totals.sobraFinal + 500));
+    assert.equal(withExtraSnap.totals.sobraCarteiraPrevista, sb.cnpjRound2(baseSnap.totals.sobraPrevistaFinal + 700));
+  });
+});
+
+
+describe('Reajuste com Data de Vigência (futura ou atual) sem afetar atendimentos anteriores', () => {
+  const codeGs = fs.readFileSync(path.join(__dirname, '../Code.gs'), 'utf-8');
+  const normalizeIsoDateStr = extractFn('normalizeIsoDateStr');
+  const isoDateMock = () => '2026-12-09';
+  const getPatientValorForDate = extractFnWithScope('getPatientValorForDate', {
+    parseValor,
+    normalizeIsoDateStr,
+    isoDate: isoDateMock
+  });
+
+  test('modal de reajuste possui botão de seleção de data, input date e backend persiste colunas de vigência', () => {
+    assert.ok(html.includes('id="adjDatePickerBtn"'), 'botão de selecionar data presente');
+    assert.ok(html.includes('id="adjEffectiveDate"'), 'input de data de vigência presente');
+    assert.ok(html.includes('onclick="openAdjDatePicker()"'), 'botão chama openAdjDatePicker');
+    assert.ok(codeGs.includes("'ReajusteData', 'ReajusteValor', 'ValorAnterior', 'ValorAnteriorAte'"), 'Code.gs inclui colunas no PAC_HEADERS');
+    assert.ok(codeGs.includes("header === 'ReajusteData'"), 'formatCellValue_ preserva ReajusteData como yyyy-MM-dd');
+    assert.ok(codeGs.includes("reajusteData: 'ReajusteData'"), 'update_patient mapeia reajusteData');
+  });
+
+  test('getPatientValorForDate preserva valor atual antes da data futura e aplica novo valor a partir da data', () => {
+    const p = { id: 'p1', nome: 'Antônio', valorPadrao: '85.00', reajusteData: '2027-01-01', reajusteValor: '95.00' };
+    assert.equal(getPatientValorForDate(p, '2026-12-09'), 85);
+    assert.equal(getPatientValorForDate(p, '2026-12-31'), 85);
+    assert.equal(getPatientValorForDate(p, '2027-01-01'), 95);
+    assert.equal(getPatientValorForDate(p, '2027-02-15'), 95);
+  });
+
+  test('após vigência aplicada, lançamentos retroativos anteriores à data preservam o valor anterior', () => {
+    const p = { id: 'p1', nome: 'Antônio', valorPadrao: '95.00', valorAnterior: '85.00', valorAnteriorAte: '2027-01-01' };
+    assert.equal(getPatientValorForDate(p, '2026-12-28'), 85);
+    assert.equal(getPatientValorForDate(p, '2026-12-31'), 85);
+    assert.equal(getPatientValorForDate(p, '2027-01-01'), 95);
+    assert.equal(getPatientValorForDate(p, '2027-01-10'), 95);
+  });
+
+  test('savePatientDefaultValue com data futura NÃO altera valorPadrao na aba Pacientes até a data chegar', async () => {
+    const posted = [];
+    const p = { id: 'p1', nome: 'Cláudio', valorPadrao: '100.00', reajusteData: '', reajusteValor: '' };
+    const fnMatch = html.match(/async function savePatientDefaultValue\([\s\S]*?\n\}/);
+    assert.ok(fnMatch);
+    const saveFn = new Function(
+      'normalizeIsoDateStr', 'isoDate', 'parseValor', 'saveLocalPatientMeta', 'saveLocalPatients',
+      'saveLocalSchedules', 'renderPatientsTab', 'renderAgendaTab', 'renderList', 'postAction',
+      'showToast', 'schedules', 'scheduleMatchesPatient', 'getSchedulePatientDisplayName',
+      `return (${fnMatch[0]})`
+    )(
+      normalizeIsoDateStr, isoDateMock, parseValor, () => {}, () => {},
+      () => {}, () => {}, () => {}, () => {}, async (payload) => { posted.push(payload); return { success: true }; },
+      () => {}, [], () => false, () => ''
+    );
+
+    const res = await saveFn(p, 110, '2027-01-01', '2026-12-09');
+    assert.equal(res.mode, 'scheduled');
+    assert.equal(p.valorPadrao, '100.00', 'valorPadrao atual permanece intacto antes da data futura');
+    assert.equal(p.reajusteData, '2027-01-01');
+    assert.equal(p.reajusteValor, '110.00');
+    assert.equal(posted.length, 1);
+    assert.equal(posted[0].valorPadrao, undefined, 'não envia alteração de valorPadrao antes da vigência');
+    assert.equal(posted[0].reajusteData, '2027-01-01');
+  });
+
+  test('applyDuePriceAdjustments mantém valor antes da data e promove automaticamente quando a data chega (sem afetar sessões anteriores)', () => {
+    const posted = [];
+    const pats = [{ id: 'p1', nome: 'Dona Diva', valorPadrao: '100.00', reajusteData: '2027-01-01', reajusteValor: '110.00' }];
+    const scheds = [
+      { id: 'sc_antes', pacienteId: 'p1', pacienteNome: 'Dona Diva', data: '2026-12-29', valor: 100, status: 'Agendado' },
+      { id: 'sc_depois', pacienteId: 'p1', pacienteNome: 'Dona Diva', data: '2027-01-05', valor: 100, status: 'Agendado' },
+      { id: 'sc_custom', pacienteId: 'p1', pacienteNome: 'Dona Diva', data: '2027-01-08', valor: 150, status: 'Agendado' },
+      { id: 'sc_realizado', pacienteId: 'p1', pacienteNome: 'Dona Diva', data: '2027-01-02', valor: 100, status: 'Realizado', atendimentoId: 'e1' }
+    ];
+    const applyDue = extractFnWithScope('applyDuePriceAdjustments', {
+      normalizeIsoDateStr,
+      isoDate: isoDateMock,
+      patients: pats,
+      schedules: scheds,
+      parseValor,
+      saveLocalPatientMeta: () => {},
+      saveLocalPatients: () => {},
+      saveLocalSchedules: () => {},
+      scheduleMatchesPatient: (sc, p) => sc.pacienteId === p.id,
+      getSchedulePatientDisplayName: (sc) => sc.pacienteNome,
+      postAction: async (payload) => { posted.push(payload); return { success: true }; }
+    });
+
+    // Um dia antes (31/12/2026): nada muda!
+    assert.equal(applyDue('2026-12-31', false), 0);
+    assert.equal(pats[0].valorPadrao, '100.00');
+    assert.equal(pats[0].reajusteData, '2027-01-01');
+    assert.equal(scheds[0].valor, 100);
+    assert.equal(scheds[1].valor, 100);
+
+    // No dia da vigência (01/01/2027): promove valorPadrao e atualiza apenas pendentes >= 01/01/2027 com valor padrão antigo
+    assert.equal(applyDue('2027-01-01', false), 1);
+    assert.equal(pats[0].valorPadrao, '110.00');
+    assert.equal(pats[0].valorAnterior, '100.00');
+    assert.equal(pats[0].valorAnteriorAte, '2027-01-01');
+    assert.equal(pats[0].reajusteData, '');
+    assert.equal(pats[0].reajusteValor, '');
+    assert.equal(scheds[0].valor, 100, 'agendamento anterior à data NÃO é afetado');
+    assert.equal(scheds[1].valor, 110, 'agendamento pendente a partir da data recebe o novo valor');
+    assert.equal(scheds[2].valor, 150, 'agendamento com valor personalizado preservado');
+    assert.equal(scheds[3].valor, 100, 'agendamento já realizado preservado');
+    assert.ok(posted.some(x => x.action === 'update_patient' && x.valorPadrao === '110.00'));
+  });
+
+  test('getScheduleEffectiveValor aplica reajuste apenas em agendamentos pendentes a partir da data', () => {
+    const p = { id: 'p1', nome: 'Irani', valorPadrao: '95.00', reajusteData: '2027-01-01', reajusteValor: '105.00' };
+    const getEff = extractFnWithScope('getScheduleEffectiveValor', {
+      parseValor,
+      normalizeIsoDateStr,
+      getSchedulePatientObj: () => p,
+      getPatientValorForDate
+    });
+
+    assert.equal(getEff({ pacienteId: 'p1', data: '2026-12-20', valor: 95, status: 'Agendado' }), 95);
+    assert.equal(getEff({ pacienteId: 'p1', data: '2027-01-01', valor: 95, status: 'Agendado' }), 105);
+    assert.equal(getEff({ pacienteId: 'p1', data: '2027-01-10', valor: 0, status: 'Agendado' }), 105);
+    assert.equal(getEff({ pacienteId: 'p1', data: '2027-01-10', valor: 130, status: 'Agendado' }), 130);
+    assert.equal(getEff({ pacienteId: 'p1', data: '2027-01-10', valor: 95, status: 'Realizado', atendimentoId: 'e9' }), 95);
+  });
+});
+
+
+describe('Responsável pelo Pagamento (Pagador) na Ficha do Paciente e no Receita Saúde', () => {
+  const vm = require('node:vm');
+  const codeGs = fs.readFileSync(path.join(__dirname, '../Code.gs'), 'utf-8');
+
+  test('ficha do paciente possui caixa de seleção para abrir área de responsável (pagador) e Code.gs persiste as colunas', () => {
+    assert.ok(html.includes('id="pFormHasResponsavel"'), 'checkbox para habilitar responsável presente');
+    assert.ok(html.includes('id="pFormResponsavelBox"'), 'área expansível de responsável presente');
+    assert.ok(html.includes('id="pFormRespNome"'), 'campo nome do responsável presente');
+    assert.ok(html.includes('id="pFormRespCpf"'), 'campo CPF do responsável presente');
+    assert.ok(html.includes('function togglePatientResponsavelFields()'), 'função toggle presente');
+    assert.ok(codeGs.includes("'ResponsavelPagamento', 'ResponsavelCpf'"), 'Code.gs inclui colunas no PAC_HEADERS');
+    assert.ok(codeGs.includes("responsavelPagamento: 'ResponsavelPagamento'"), 'update_patient mapeia responsavelPagamento');
+    assert.ok(codeGs.includes("responsavelCpf: 'ResponsavelCpf'"), 'update_patient mapeia responsavelCpf');
+  });
+
+  test('Receita Saúde exibe nome e CPF copiável do responsável pelo pagamento a partir da ficha', () => {
+    const startIdx = html.indexOf('var CNPJ_STORAGE_KEY =');
+    const endIdx = html.indexOf('async function init(){');
+    const sandbox = {
+      parseValor,
+      isDuplicateEntry: () => false,
+      entries: [],
+      schedules: [],
+      patients: [],
+      localStorage: { _data: {}, getItem(k){ return this._data[k] || null; }, setItem(k,v){ this._data[k]=String(v); }, removeItem(k){ delete this._data[k]; } }
+    };
+    vm.createContext(sandbox);
+    vm.runInContext(html.slice(startIdx, endIdx), sandbox);
+
+    const pts = [
+      { id: 'p1', nome: 'Diva Bigoni Furlaneti', nomeFantasia: 'Dona Diva', documento: '111.222.333-44', responsavelPagamento: 'Carlos Furlaneti', responsavelCpf: '555.666.777-88', valorPadrao: '100.00' },
+      { id: 'p2', nome: 'Antônio Marques', documento: '999.888.777-66', responsavelPagamento: '', responsavelCpf: '', valorPadrao: '85.00' }
+    ];
+    const ents = [
+      { id: 'e1', nome: 'Diva Bigoni Furlaneti', data: '2026-12-10', valor: 100, status: 'Pago', paymentDate: '2026-12-12' },
+      { id: 'e2', nome: 'Antônio Marques', data: '2026-12-11', valor: 85, status: 'Pago', paymentDate: '2026-12-11' }
+    ];
+    const snap = sandbox.buildCnpjMonthSnapshot(2027, 0, ents, [], pts, null, 1744);
+    const diva = snap.patients.find(p => p.patientId === 'p1');
+    const ant = snap.patients.find(p => p.patientId === 'p2');
+    assert.equal(diva.responsavelPagamento, 'Carlos Furlaneti');
+    assert.equal(diva.responsavelCpf, '555.666.777-88');
+    assert.equal(ant.responsavelPagamento, '');
+    assert.equal(ant.responsavelCpf, '');
+    assert.ok(html.includes('Responsável (Pagador):'), 'Receita Saúde exibe rótulo do responsável');
+    assert.ok(html.includes('CPF Responsável:'), 'Receita Saúde exibe botão copiável do CPF do responsável');
   });
 });

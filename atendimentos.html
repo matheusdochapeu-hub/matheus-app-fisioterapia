@@ -13105,7 +13105,7 @@ var CNPJ_MIN_START_MONTH = 0; // Janeiro (0-indexed)
 var CNPJ_RATES = {
   inss: 0.11,   // 11% Contribuinte Individual (Autônomo - Cód. 1163) sobre Salário Mínimo
   iss: 0.02,    // 2,00% ISS Municipal de Ribeirão Preto sobre faturamento consolidado
-  cbs: 0.042,   // 4,2% CBS (40% de 10,5%) sobre o saldo pós-ISS de cada paciente
+  cbs: 0.0416,  // 4,16% CBS (40% de 10,4% — SF 61/2026 + redutor -0,1 p.p. Art. 347 LC 214/2025) sobre o saldo pós-ISS de cada paciente
   ibs: 0.0004   // 0,04% IBS sobre o saldo pós-ISS de cada paciente
 };
 var CNPJ_DEFAULT_MIN_WAGES = {
@@ -13187,7 +13187,7 @@ function computeCnpjInss(salarioMinimo){
 /* Regra tributária por paciente:
    1) ISS Municipal de Ribeirão Preto = 2% sobre o valor consolidado
    2) Base pós-ISS = valor consolidado - ISS
-   3) CBS = 4,2% (40% de 10,5%) sobre a base pós-ISS
+   3) CBS = 4,16% (40% de 10,4% · SF 61/2026 + Art. 347 LC 214/2025) sobre a base pós-ISS
    4) IBS = 0,04% sobre a base pós-ISS */
 function computeCnpjPatientTaxes(valorBruto){
   var bruto = cnpjRound2(Math.max(0, Number(valorBruto) || 0));
@@ -14717,7 +14717,7 @@ function renderCnpjImpostosView(snap, wageRec, hidden){
     '<button type="button" id="cnpjInssPayBtn" class="cnpj-inss-pay-btn' + inssPaidClass + '" onclick="toggleCnpjInssPaid()">' + inssBtnLabel + '</button>' +
   '</div>';
 
-  // Card 2: ISS Municipal (2%) + CBS (4,2%) + IBS (0,04%) — Consolidado vs Previsto
+  // Card 2: ISS Municipal (2%) + CBS (4,16%) + IBS (0,04%) — Consolidado vs Previsto
   var sobraFatReal = cnpjRound2(t.totalRecebidoSelecionado - t.totalImpostosGeral);
   var sobraFatPrev = cnpjRound2(t.totalPrevistoSelecionado - t.totalImpostosGeralPrevisto);
   var taxesSummaryHtml = '<div class="card">' +
@@ -14725,7 +14725,7 @@ function renderCnpjImpostosView(snap, wageRec, hidden){
       '<div class="cnpj-section-title"><span>&#128209;</span><span>2 &amp; 3. ISS Ribeirão Preto + CBS &amp; IBS</span></div>' +
     '</div>' +
     '<div style="font-size:11.5px;color:var(--ink-soft);margin-bottom:10px;line-height:1.4;">' +
-      '<b>ISS (2%)</b> incide sobre o valor consolidado (efetivamente pago) de cada paciente. Depois de descontado o ISS, aplicam-se <b>CBS (4,2%)</b> e <b>IBS (0,04%)</b> sobre o valor que sobrar.' +
+      '<b>ISS (2%)</b> incide sobre o valor consolidado (efetivamente pago) de cada paciente. Depois de descontado o ISS, aplicam-se <b>CBS (4,16%)</b> e <b>IBS (0,04%)</b> (4,20% total · Resolução SF 61/2026 + Art. 347 LC 214/2025) sobre o valor que sobrar.' +
     '</div>' +
     '<div class="cnpj-table-wrap"><table class="cnpj-tax-table">' +
       '<thead><tr><th>Tributo / Base</th><th>Previsto no Mês</th><th>Consolidado (Pago)</th></tr></thead>' +
@@ -14733,7 +14733,7 @@ function renderCnpjImpostosView(snap, wageRec, hidden){
         '<tr><td>Faturamento selecionado</td><td>' + cnpjMoney(t.totalPrevistoSelecionado, hidden) + '</td><td>' + cnpjMoney(t.totalRecebidoSelecionado, hidden) + '</td></tr>' +
         '<tr><td>ISS Ribeirão Preto (2,00%)</td><td>' + cnpjMoney(t.totalIssPrevisto, hidden) + '</td><td style="color:var(--danger);">' + cnpjMoney(t.totalIss, hidden) + '</td></tr>' +
         '<tr><td>Saldo após ISS</td><td>' + cnpjMoney(t.totalBasePosIssPrevisto, hidden) + '</td><td>' + cnpjMoney(t.totalBasePosIss, hidden) + '</td></tr>' +
-        '<tr><td>CBS (4,2%)</td><td>' + cnpjMoney(t.totalCbsPrevisto, hidden) + '</td><td style="color:var(--danger);">' + cnpjMoney(t.totalCbs, hidden) + '</td></tr>' +
+        '<tr><td>CBS (4,16%)</td><td>' + cnpjMoney(t.totalCbsPrevisto, hidden) + '</td><td style="color:var(--danger);">' + cnpjMoney(t.totalCbs, hidden) + '</td></tr>' +
         '<tr><td>IBS (0,04%)</td><td>' + cnpjMoney(t.totalIbsPrevisto, hidden) + '</td><td style="color:var(--danger);">' + cnpjMoney(t.totalIbs, hidden) + '</td></tr>' +
         '<tr class="total-row"><td>Subtotal Tributos s/ Notas</td><td>' + cnpjMoney(t.totalImpostosNotasPrevisto, hidden) + '</td><td>' + cnpjMoney(t.totalImpostosNotas, hidden) + '</td></tr>' +
         '<tr class="total-row"><td>Total Geral (+ INSS 11%)</td><td>' + cnpjMoney(t.totalImpostosGeralPrevisto, hidden) + '</td><td>' + cnpjMoney(t.totalImpostosGeral, hidden) + '</td></tr>' +
@@ -14785,7 +14785,7 @@ function renderCnpjImpostosView(snap, wageRec, hidden){
         '</div>' +
         '<div class="cnpj-patient-grid">' +
           '<div class="cnpj-mini-stat"><div class="m-l">ISS (2%)</div>' + miniPrev(p.taxesPrevisto.iss) + '<div class="m-v">' + cnpjMoney(p.taxes.iss, hidden) + '</div></div>' +
-          '<div class="cnpj-mini-stat"><div class="m-l">CBS (4,2%)</div>' + miniPrev(p.taxesPrevisto.cbs) + '<div class="m-v">' + cnpjMoney(p.taxes.cbs, hidden) + '</div></div>' +
+          '<div class="cnpj-mini-stat"><div class="m-l">CBS (4,16%)</div>' + miniPrev(p.taxesPrevisto.cbs) + '<div class="m-v">' + cnpjMoney(p.taxes.cbs, hidden) + '</div></div>' +
           '<div class="cnpj-mini-stat"><div class="m-l">IBS (0,04%)</div>' + miniPrev(p.taxesPrevisto.ibs) + '<div class="m-v">' + cnpjMoney(p.taxes.ibs, hidden) + '</div></div>' +
           '<div class="cnpj-mini-stat"><div class="m-l">Base pós-ISS</div>' + miniPrev(p.taxesPrevisto.basePosIss) + '<div class="m-v">' + cnpjMoney(p.taxes.basePosIss, hidden) + '</div></div>' +
           '<div class="cnpj-mini-stat tax"><div class="m-l">Impostos Nota</div>' + miniPrev(p.taxesPrevisto.totalImpostos) + '<div class="m-v">' + cnpjMoney(p.taxes.totalImpostos, hidden) + '</div></div>' +
@@ -14805,7 +14805,7 @@ function renderCnpjImpostosView(snap, wageRec, hidden){
       ? '<div class="cnpj-subtotal-line" style="color:var(--accent-ink);"><span>Base Tributada (' + snap.counts.selectedPatients + ' de ' + snap.counts.totalPacientes + ' selecionados)</span><span class="v">' + cnpjMoney(t.totalRecebidoSelecionado, hidden) + '</span></div>'
       : '') +
     '<div class="cnpj-subtotal-line"><span>(&minus;) ISS Municipal Ribeirão Preto (2%)</span><span class="v" style="color:var(--danger);">&minus; ' + cnpjMoney(t.totalIss, hidden) + '</span></div>' +
-    '<div class="cnpj-subtotal-line"><span>(&minus;) CBS (4,2%)</span><span class="v" style="color:var(--danger);">&minus; ' + cnpjMoney(t.totalCbs, hidden) + '</span></div>' +
+    '<div class="cnpj-subtotal-line"><span>(&minus;) CBS (4,16%)</span><span class="v" style="color:var(--danger);">&minus; ' + cnpjMoney(t.totalCbs, hidden) + '</span></div>' +
     '<div class="cnpj-subtotal-line"><span>(&minus;) IBS (0,04%)</span><span class="v" style="color:var(--danger);">&minus; ' + cnpjMoney(t.totalIbs, hidden) + '</span></div>' +
     '<div class="cnpj-subtotal-line"><span>(&minus;) INSS Contribuinte Individual (11%)</span><span class="v" style="color:var(--danger);">&minus; ' + cnpjMoney(snap.inss.valor, hidden) + '</span></div>' +
     '<div class="cnpj-subtotal-line strong"><span>Total Geral de Impostos (Real)</span><span class="v" style="color:var(--danger);">' + cnpjMoney(t.totalImpostosGeral, hidden) + '</span></div>' +
@@ -15203,7 +15203,7 @@ function renderCnpjRelatorioView(snap, store, hidden){
           '<div class="cnpj-subtotal-line" style="font-weight:700;color:var(--danger);"><span>Total Impostos (' + snap.taxYear + ')</span><span class="v">' + cnpjMoney(sumImp, hidden) + '</span></div>' +
           '<div class="cnpj-subtotal-line sub-item"><span>&bull; INSS (11%)</span><span class="v">' + cnpjMoney(sumInss, hidden) + '</span></div>' +
           '<div class="cnpj-subtotal-line sub-item"><span>&bull; ISS Ribeirão Preto (2%)</span><span class="v">' + cnpjMoney(sumIss, hidden) + '</span></div>' +
-          '<div class="cnpj-subtotal-line sub-item"><span>&bull; CBS (4,2%)</span><span class="v">' + cnpjMoney(sumCbs, hidden) + '</span></div>' +
+          '<div class="cnpj-subtotal-line sub-item"><span>&bull; CBS (4,16%)</span><span class="v">' + cnpjMoney(sumCbs, hidden) + '</span></div>' +
           '<div class="cnpj-subtotal-line sub-item"><span>&bull; IBS (0,04%)</span><span class="v">' + cnpjMoney(sumIbs, hidden) + '</span></div>' +
           '<div class="cnpj-subtotal-line" style="font-weight:700;margin-top:4px;"><span>Total Contas &amp; Gastos (' + snap.taxYear + ')</span><span class="v">' + cnpjMoney(sumDesp, hidden) + '</span></div>' +
           expenseBreakdownHtml +
@@ -15227,7 +15227,7 @@ function renderCnpjRelatorioView(snap, store, hidden){
       '<tbody>' +
         '<tr><td>INSS Autônomo (11% s/ ' + formatMoney(snap.inss.base) + ')</td><td>' + (snap.inss.pago ? '&#10003; Pago' : 'Pendente') + '</td><td>' + cnpjMoney(snap.inss.valor, hidden) + '</td></tr>' +
         '<tr><td>ISS Municipal Ribeirão Preto (2%)</td><td>' + (snap.issPago ? '&#10003; Pago' : 'Pendente') + '</td><td>' + cnpjMoney(t.totalIss, hidden) + '</td></tr>' +
-        '<tr><td>CBS (4,2%)</td><td>' + (snap.cbsIbsPago ? '&#10003; Pago' : 'Pendente') + '</td><td>' + cnpjMoney(t.totalCbs, hidden) + '</td></tr>' +
+        '<tr><td>CBS (4,16%)</td><td>' + (snap.cbsIbsPago ? '&#10003; Pago' : 'Pendente') + '</td><td>' + cnpjMoney(t.totalCbs, hidden) + '</td></tr>' +
         '<tr><td>IBS (0,04%)</td><td>' + (snap.cbsIbsPago ? '&#10003; Pago' : 'Pendente') + '</td><td>' + cnpjMoney(t.totalIbs, hidden) + '</td></tr>' +
         '<tr class="total-row"><td>Total Impostos (Carga efetiva: ' + aliqEfetiva + ')</td><td></td><td>' + cnpjMoney(t.totalImpostosGeral, hidden) + '</td></tr>' +
       '</tbody>' +
@@ -15319,7 +15319,7 @@ function copyCnpjReportSummary(){
       'IMPOSTOS DO MÊS (REAL):',
       '• INSS (11% s/ ' + formatMoney(snap.inss.base) + ' - venc. ' + snap.inss.dueDate.br + '): ' + formatMoney(snap.inss.valor) + ' [' + (snap.inss.pago ? 'PAGO' : 'PENDENTE') + ']',
       '• ISS Ribeirão Preto (2%): ' + formatMoney(t.totalIss) + ' [' + (snap.issPago ? 'PAGO' : 'PENDENTE') + ']',
-      '• CBS (4,2%): ' + formatMoney(t.totalCbs) + ' [' + (snap.cbsIbsPago ? 'PAGO' : 'PENDENTE') + ']',
+      '• CBS (4,16%): ' + formatMoney(t.totalCbs) + ' [' + (snap.cbsIbsPago ? 'PAGO' : 'PENDENTE') + ']',
       '• IBS (0,04%): ' + formatMoney(t.totalIbs) + ' [' + (snap.cbsIbsPago ? 'PAGO' : 'PENDENTE') + ']',
       'Total Impostos (Real): ' + formatMoney(t.totalImpostosGeral) + ' (Previsto: ' + formatMoney(t.totalImpostosGeralPrevisto) + ')',
       'Líquido após Impostos (Real): ' + formatMoney(t.liquidoAposImpostos) + ' (Previsto: ' + formatMoney(t.liquidoPrevistoAposImpostos) + ')',
@@ -15464,7 +15464,7 @@ function exportCnpjReportPDF(){
     ], [
       ['INSS Autônomo (Cód. 1163)', '11% s/ ' + formatMoney(snap.inss.base) + ' (dia 15)', snap.inss.pago ? 'Pago' : 'Pendente', formatMoney(snap.inss.valor)],
       ['ISS Ribeirão Preto', '2% s/ faturamento', snap.issPago ? 'Pago' : 'Pendente', formatMoney(t.totalIss)],
-      ['CBS', '4,2%', snap.cbsIbsPago ? 'Pago' : 'Pendente', formatMoney(t.totalCbs)],
+      ['CBS', '4,16%', snap.cbsIbsPago ? 'Pago' : 'Pendente', formatMoney(t.totalCbs)],
       ['IBS', '0,04%', snap.cbsIbsPago ? 'Pago' : 'Pendente', formatMoney(t.totalIbs)],
       ['TOTAL DE IMPOSTOS', '', '', formatMoney(t.totalImpostosGeral)]
     ], ['left', 'left', 'right', 'right'], true);

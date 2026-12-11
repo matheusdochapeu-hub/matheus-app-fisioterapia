@@ -1753,16 +1753,16 @@ describe('CNPJ Técnico — Impostos 2027+, Receita Saúde, Contas e Relatório 
     assert.equal(sb.shouldAutoFetchMinWage(2027, { manual: true }, new Date(2027, 0, 2)), false);
   });
 
-  test('cálculo em cascata por paciente: ISS 2% -> saldo pós-ISS -> CBS 4,2% (40% de 10,5%) e IBS 0,04%', () => {
+  test('cálculo em cascata por paciente: ISS 2% -> saldo pós-ISS -> CBS 4,16% (40% de 10,4%) e IBS 0,04%', () => {
     const sb = loadCnpjSandbox();
     const tx = sb.computeCnpjPatientTaxes(1000.00);
     assert.equal(tx.bruto, 1000.00);
     assert.equal(tx.iss, 20.00);         // 2% de 1000
     assert.equal(tx.basePosIss, 980.00); // 1000 - 20
-    assert.equal(tx.cbs, 41.16);         // 4,2% de 980 = 41.16
+    assert.equal(tx.cbs, 40.77);         // 4,16% de 980 = 40.768 -> 40.77
     assert.equal(tx.ibs, 0.39);          // 0,04% de 980 = 0.392 -> 0.39
-    assert.equal(tx.totalImpostos, 61.55);
-    assert.equal(tx.liquido, 938.45);
+    assert.equal(tx.totalImpostos, 61.16);
+    assert.equal(tx.liquido, 938.84);
   });
 
   test('snapshot completo: 7 pacientes atendidos, 1 desmarcado, Receita Saúde, Psicóloga/Tesouro + gasto extra e Sobra Final', () => {
@@ -1820,25 +1820,25 @@ describe('CNPJ Técnico — Impostos 2027+, Receita Saúde, Contas e Relatório 
     // Previsto geral = 1000 + 1000 + (400+200) = 2600
     assert.equal(snap.totals.totalPrevistoGeral, 2600.00);
 
-    // Impostos selecionados: p1 (1000 -> ISS 20, CBS 41.16, IBS 0.39 = 61.55) + p2 (800 -> ISS 16, base 784, CBS 32.93, IBS 0.31 = 49.24)
+    // Impostos selecionados: p1 (1000 -> ISS 20, CBS 40.77, IBS 0.39 = 61.16) + p2 (800 -> ISS 16, base 784, CBS 32.61, IBS 0.31 = 48.92)
     assert.equal(snap.totals.totalIss, 36.00);
-    assert.equal(snap.totals.totalCbs, 74.09);
+    assert.equal(snap.totals.totalCbs, 73.38);
     assert.equal(snap.totals.totalIbs, 0.70);
-    assert.equal(snap.totals.totalImpostosNotas, 110.79);
+    assert.equal(snap.totals.totalImpostosNotas, 110.08);
     assert.equal(snap.inss.valor, 191.84);
     assert.equal(snap.inss.pago, true);
-    assert.equal(snap.totals.totalImpostosGeral, 302.63);
+    assert.equal(snap.totals.totalImpostosGeral, 301.92);
 
-    // Líquido após impostos = 2200 - 302.63 = 1897.37
-    assert.equal(snap.totals.liquidoAposImpostos, 1897.37);
+    // Líquido após impostos = 2200 - 301.92 = 1898.08
+    assert.equal(snap.totals.liquidoAposImpostos, 1898.08);
 
     // Contas = 650 + 150 + 100 = 900 (pagas = 750, pendentes = 150)
     assert.equal(snap.totals.totalDespesas, 900.00);
     assert.equal(snap.totals.totalDespesasPagas, 750.00);
     assert.equal(snap.totals.totalDespesasPendentes, 150.00);
 
-    // Sobra Final = 1897.37 - 900 = 997.37
-    assert.equal(snap.totals.sobraFinal, 997.37);
+    // Sobra Final = 1898.08 - 900 = 998.08
+    assert.equal(snap.totals.sobraFinal, 998.08);
   });
 
   test('abas Impostos e Contas & Sobra separam visualmente e calculam Real vs Previsto (v83)', () => {
@@ -1875,8 +1875,8 @@ describe('CNPJ Técnico — Impostos 2027+, Receita Saúde, Contas e Relatório 
     const gridPos = html.indexOf('<div class="cnpj-patient-grid">');
     const gridSlice = html.slice(gridPos, gridPos + 1200);
     assert.ok(
-      gridSlice.indexOf('ISS (2%)') < gridSlice.indexOf('CBS (4,2%)') &&
-      gridSlice.indexOf('CBS (4,2%)') < gridSlice.indexOf('IBS (0,04%)') &&
+      gridSlice.indexOf('ISS (2%)') < gridSlice.indexOf('CBS (4,16%)') &&
+      gridSlice.indexOf('CBS (4,16%)') < gridSlice.indexOf('IBS (0,04%)') &&
       gridSlice.indexOf('IBS (0,04%)') < gridSlice.indexOf('Base pós-ISS') &&
       gridSlice.indexOf('Base pós-ISS') < gridSlice.indexOf('Impostos Nota') &&
       gridSlice.indexOf('Impostos Nota') < gridSlice.indexOf('Líquido Nota'),

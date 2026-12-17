@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://script.google.com https://script.googleusercontent.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https:; object-src 'none'; base-uri 'self';">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Atendimentos · Fisioterapia Domiciliar & Prontuários</title>
 <meta name="description" content="Controle de atendimentos, prontuários, evoluções clínicas e finanças de fisioterapia domiciliar.">
 <meta name="theme-color" content="#B5542E">
@@ -1893,6 +1895,11 @@
       <input id="calendarIdInput" type="email" placeholder="Ex: seuemail@gmail.com">
       <label style="margin-top:8px;display:block;">Link da planilha (Apps Script /exec)</label>
       <input id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec">
+      <label style="margin-top:8px;display:block;">Chave de Acesso Privada (Token de Segurança)</label>
+      <input id="accessTokenInput" type="password" autocomplete="off" placeholder="Opcional até ativar ACCESS_TOKEN no Code.gs">
+      <div style="font-size:11px;color:var(--ink-soft);margin-top:4px;line-height:1.4;">
+        🔒 Salva apenas neste aparelho (nunca no código público). Protege seus prontuários contra acessos externos.
+      </div>
     </div>
 
     <div id="setupError" class="error-banner hidden"></div>
@@ -1917,6 +1924,17 @@
       </div>
       <button class="btn ghost" style="width:100%;margin-top:10px;" onclick="document.getElementById('importFile').click()">&#11014; Restaurar de um backup (.json)</button>
       <input id="importFile" type="file" accept="application/json,.json" class="hidden" onchange="importBackup(event)">
+    </div>
+
+    <div id="lgpdSecurityBox" class="card hidden" style="margin-top:16px;border:1.5px solid #bae6fd;background:#f8fcff;">
+      <div style="font-weight:700;color:#0369a1;margin-bottom:4px;">🔒 Privacidade, Sigilo &amp; LGPD</div>
+      <p style="font-size:12px;color:#075985;line-height:1.5;margin:0 0 10px;">
+        Os prontuários e dados clínicos ficam isolados exclusivamente na planilha da Scarlet (Lei nº 13.709/2018 · COFFITO/CREFITO).
+      </p>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button type="button" class="btn ghost" style="width:100%;" onclick="openLgpdModal()">📄 Ver Política de Privacidade &amp; LGPD</button>
+        <button type="button" class="btn ghost" style="width:100%;border-color:#fca5a5;color:#991b1b;" onclick="logoutAndWipeLocalDevice()">🧹 Sair e Limpar Cache Local deste Aparelho</button>
+      </div>
     </div>
   </div>
 
@@ -3013,11 +3031,18 @@ function clearError(){
 function scriptUrl(){
   return (config && config.scriptUrl) || SCRIPT_URL;
 }
+function getAccessToken(){
+  if(config && config.accessToken) return String(config.accessToken).trim();
+  try { return String(localStorage.getItem('ft_access_token') || '').trim(); } catch(e){ return ''; }
+}
 async function postAction(payload){
+  var bodyPayload = Object.assign({}, payload || {});
+  var tok = getAccessToken();
+  if(tok && !bodyPayload.token) bodyPayload.token = tok;
   var res = await fetch(scriptUrl(), {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(payload)
+    body: JSON.stringify(bodyPayload)
   });
   if(!res.ok) throw new Error('HTTP ' + res.status);
 
@@ -3031,6 +3056,10 @@ async function postAction(payload){
 
   if(!data || typeof data !== 'object'){
     throw new Error('Formato de resposta inesperado do script.');
+  }
+  if(data.authRequired){
+    showError('Chave de acesso privada (Token) necessária. Abra Configurações (⚙) e informe seu Token.');
+    throw new Error(data.error || 'Token de segurança obrigatório.');
   }
   if(data.handled === false){
     throw new Error(data.error || 'Ação não reconhecida pelo script. Publique a versão nova do Code.gs.');
@@ -3048,10 +3077,14 @@ async function loadData(opts){
   try{
     var fetchUrl = scriptUrl();
     var sep = fetchUrl.indexOf('?') > -1 ? '&' : '?';
-    fetchUrl += sep + '_t=' + Date.now();
+    var tok = getAccessToken();
+    fetchUrl += sep + '_t=' + Date.now() + (tok ? ('&token=' + encodeURIComponent(tok)) : '');
     var res = await fetch(fetchUrl, { method: 'GET', cache: 'no-store' });
     if(!res.ok) throw new Error('HTTP ' + res.status);
     var data = await res.json();
+    if(data && (data.authRequired || data.success === false)){
+      throw new Error(data.error || 'Acesso bloqueado: configure sua Chave de Acesso Privada nas Configurações.');
+    }
     _lastLoadOk = true;
 
     // A PLANILHA É A FONTE DA VERDADE OFICIAL PARA ATENDIMENTOS FINANCEIROS
@@ -12865,14 +12898,20 @@ async function saveSetup(){
     return;
   }
 
+  var tokenInput = document.getElementById('accessTokenInput');
+  var accessTokenVal = tokenInput ? tokenInput.value.trim() : getAccessToken();
+
   var newConfig = {
     scriptUrl: scriptUrlVal,
+    accessToken: accessTokenVal,
     providerName: name, providerDoc: doc, providerContact: contact,
     calendarId: calendarIdVal,
     defaultTab: defaultTabVal
   };
   try{
     localStorage.setItem(CONFIG_KEY, JSON.stringify(newConfig));
+    if(accessTokenVal) localStorage.setItem('ft_access_token', accessTokenVal);
+    else localStorage.removeItem('ft_access_token');
     localStorage.setItem('ft_default_tab', defaultTabVal);
     localStorage.setItem('ft_calendar_id', calendarIdVal);
     config = newConfig;
@@ -12911,6 +12950,11 @@ function openSettings(){
   document.getElementById('setupCancelBtn').classList.remove('hidden');
   document.getElementById('backupBox').classList.remove('hidden');
   document.getElementById('diagBox').classList.remove('hidden');
+  var lgpdSecBox = document.getElementById('lgpdSecurityBox');
+  if(lgpdSecBox) lgpdSecBox.classList.remove('hidden');
+  if(document.getElementById('accessTokenInput')){
+    document.getElementById('accessTokenInput').value = getAccessToken();
+  }
   document.getElementById('providerNameInput').value = (config && config.providerName) || '';
   document.getElementById('providerDocInput').value = (config && config.providerDoc) || '';
   document.getElementById('providerContactInput').value = (config && config.providerContact) || '';
@@ -12971,8 +13015,12 @@ async function runDiagnostico(){
   function p(msg){ out.textContent += msg + '\n'; }
 
   try{
-    p('1) Enviando requisição GET para: ' + scriptUrl());
-    var r = await fetch(scriptUrl(), { method: 'GET' });
+    var dUrl = scriptUrl();
+    var dSep = dUrl.indexOf('?') > -1 ? '&' : '?';
+    var dTok = getAccessToken();
+    var dFetch = dUrl + dSep + '_t=' + Date.now() + (dTok ? ('&token=' + encodeURIComponent(dTok)) : '');
+    p('1) Enviando requisição GET autenticada...');
+    var r = await fetch(dFetch, { method: 'GET', cache: 'no-store' });
     p('   Status HTTP: ' + r.status + ' ' + r.statusText);
     var d = await r.json();
     p('   Pacientes na planilha: ' + (d.pacientes || []).length);
@@ -15521,6 +15569,38 @@ function exportCnpjReportPDF(){
     : 'relatorio_cnpj_tecnico_' + snap.monthKey + '.pdf';
   doc.save(fname);
   showToast('Relatório PDF do CNPJ Técnico gerado!', 'ok');
+}
+
+function openLgpdModal(){
+  var html = '<div class="modal-bg" onclick="closeModalBg(event)">' +
+    '<div class="modal" style="max-width:600px;max-height:90vh;overflow-y:auto;padding:20px;">' +
+      '<div class="grabber"></div>' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;border-bottom:1px solid var(--line);padding-bottom:8px;">' +
+        '<h3 style="margin:0;color:#0369a1;">🔒 Privacidade, Sigilo &amp; LGPD</h3>' +
+        '<button type="button" class="btn ghost small" onclick="closeModal()" style="width:auto;padding:2px 8px;">✕</button>' +
+      '</div>' +
+      '<div style="display:flex;flex-direction:column;gap:12px;font-size:12.5px;color:var(--ink);line-height:1.55;">' +
+        '<p style="margin:0;"><strong>1. Uso Privado e Isolado:</strong> Esta instância é exclusiva para o consultório da Dra. Scarlet. Todos os prontuários e registros financeiros residem unicamente na sua planilha privada do Google Drive.</p>' +
+        '<p style="margin:0;"><strong>2. Conformidade LGPD (Lei nº 13.709/2018) e COFFITO/CREFITO:</strong> Dados clínicos são dados sensíveis de saúde (Art. 11). Recomendamos manter a Chave de Acesso Privada (<code>ACCESS_TOKEN</code>) ativada no Apps Script e nunca compartilhar o dispositivo desbloqueado.</p>' +
+        '<p style="margin:0;"><strong>3. Direitos do Titular e Portabilidade:</strong> Exporte backups completos em JSON ou CSV a qualquer momento em Configurações.</p>' +
+      '</div>' +
+      '<div style="margin-top:16px;display:flex;justify-content:flex-end;">' +
+        '<button type="button" class="btn primary" onclick="closeModal()" style="width:auto;padding:8px 20px;">Entendido</button>' +
+      '</div>' +
+    '</div>' +
+  '</div>';
+  openModal(html);
+}
+
+function logoutAndWipeLocalDevice(){
+  if(!confirm('Limpar todo o cache local deste aparelho? Sua planilha no Google Drive continuará intacta.')) return;
+  try { localStorage.clear(); } catch(e){}
+  try {
+    if(typeof caches !== 'undefined' && caches && caches.keys){
+      caches.keys().then(function(ks){ ks.forEach(function(k){ caches.delete(k); }); });
+    }
+  } catch(e){}
+  location.reload();
 }
 
 async function init(){

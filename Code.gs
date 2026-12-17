@@ -36,6 +36,72 @@ var AGEND_HEADERS = [
 var CONFIG_HEADERS = ['Chave', 'Valor', 'Descricao', 'AtualizadoEm'];
 var CNPJ_HEADERS = ['Chave', 'Valor', 'AtualizadoEm'];
 
+var PROP_ACCESS_TOKEN = 'ACCESS_TOKEN';
+
+function sanitizeSpreadsheetCell_(val) {
+  if (typeof val !== 'string') return val;
+  if (/^[\t\r\n ]*[=@]/.test(val) || /^[\t\r\n ]*[+-][A-Za-z_(]/.test(val)) {
+    return "'" + val;
+  }
+  return val;
+}
+
+function sanitizeRowCells_(arr) {
+  return arr.map(function(v) { return sanitizeSpreadsheetCell_(v); });
+}
+
+function constantTimeEquals_(a, b) {
+  var sa = String(a || '');
+  var sb = String(b || '');
+  if (sa.length !== sb.length) return false;
+  var diff = 0;
+  for (var i = 0; i < sa.length; i++) {
+    diff |= sa.charCodeAt(i) ^ sb.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+function getConfiguredAccessToken_() {
+  try {
+    if (typeof PropertiesService !== 'undefined' && PropertiesService && typeof PropertiesService.getScriptProperties === 'function') {
+      var props = PropertiesService.getScriptProperties();
+      return String((props && props.getProperty(PROP_ACCESS_TOKEN)) || '').trim();
+    }
+  } catch (e) {}
+  return '';
+}
+
+function isAuthorizedRequest_(providedToken) {
+  var expected = getConfiguredAccessToken_();
+  if (!expected) return { ok: true, tokenConfigured: false };
+  var provided = String(providedToken || '').trim();
+  if (!provided || !constantTimeEquals_(provided, expected)) {
+    return { ok: false, tokenConfigured: true };
+  }
+  return { ok: true, tokenConfigured: true };
+}
+
+/**
+ * Execute 1 vez no editor do Apps Script para ativar a chave privada (ACCESS_TOKEN).
+ * Depois, cole o token exibido no Registro de Execução dentro de:
+ * - App Atendimentos > Configurações > Chave de Acesso Privada
+ * - Matrix Finance > Backup & Conexões > Token FisioFlow
+ */
+function ativarProtecaoPorToken(tokenPersonalizado) {
+  var token = String(tokenPersonalizado || '').trim();
+  if (!token) {
+    token = 'sc_' + Utilities.getUuid().replace(/-/g, '');
+  }
+  PropertiesService.getScriptProperties().setProperty(PROP_ACCESS_TOKEN, token);
+  Logger.log('ACCESS_TOKEN ativado com sucesso: ' + token);
+  return token;
+}
+
+function desativarProtecaoPorToken() {
+  PropertiesService.getScriptProperties().deleteProperty(PROP_ACCESS_TOKEN);
+  Logger.log('ACCESS_TOKEN removido.');
+}
+
 function ensureHeaders_(sheet, expectedHeaders) {
   if (sheet.getLastRow() === 0) {
     sheet.appendRow(expectedHeaders);
@@ -285,7 +351,7 @@ function updateRowObjectById_(sheet, id, fieldsObj) {
         if (fieldsObj.hasOwnProperty(key)) {
           var colIdx = colMap[key];
           if (colIdx !== undefined && colIdx >= 0) {
-            data[i][colIdx] = fieldsObj[key];
+            data[i][colIdx] = sanitizeSpreadsheetCell_(fieldsObj[key]);
             changed = true;
           }
         }
@@ -325,7 +391,7 @@ function updateRowsObjectByIds_(sheet, ids, fieldsObj) {
       if (fieldsObj.hasOwnProperty(key)) {
         var colIdx = colMap[key];
         if (colIdx !== undefined && colIdx >= 0) {
-          data[i][colIdx] = fieldsObj[key];
+          data[i][colIdx] = sanitizeSpreadsheetCell_(fieldsObj[key]);
           changed = true;
         }
       }
@@ -1002,12 +1068,35 @@ function findSessionEntryId_(sheet, pacienteNome, data, hora) {
 }
 
 function doGet(e) {
+  var reqToken = (e && e.parameter && e.parameter.token) || '';
+  var authCheck = isAuthorizedRequest_(reqToken);
+  var callback = e && e.parameter && e.parameter.callback;
+  if (!authCheck.ok) {
+    var deniedJson = JSON.stringify({
+      success: false,
+      status: 'error',
+      authRequired: true,
+      error: 'Acesso negado: informe a chave de acesso privada (token) nas Configurações.'
+    });
+    if (callback) {
+      var cleanDeniedCb = String(callback).replace(/[^a-zA-Z0-9_$.]/g, "");
+      if (cleanDeniedCb) {
+        return ContentService.createTextOutput(cleanDeniedCb + '(' + deniedJson + ');')
+          .setMimeType(ContentService.MimeType.JAVASCRIPT);
+      }
+    }
+    return ContentService.createTextOutput(deniedJson)
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
   cleanupUnusedSheets_();
   var rawPac = sheetToObjects_(getPacSheet_());
   var cleanPac = rawPac.filter(function(p){
     return !isInvalidPatientName_(p.Nome) && !isInvalidOptionalName_(p.NomeFantasia);
   });
   var result = {
+    success: true,
+    tokenConfigured: authCheck.tokenConfigured,
     atendimentos: sheetToObjects_(getAtendSheet_()),
     pacientes: cleanPac,
     evolucoes: sheetToObjects_(getEvoSheet_()),
@@ -1022,7 +1111,6 @@ function doGet(e) {
 
   // JSONP: o Matrix (e qualquer app em outro domínio) não consegue ler a resposta por CORS.
   // Com ?callback=..., devolvemos o JSON embrulhado para o <script> do conector consumir.
-  var callback = e && e.parameter && e.parameter.callback;
   if (callback) {
     var cleanCb = String(callback).replace(/[^a-zA-Z0-9_$.]/g, "");
     if (cleanCb) {
@@ -1043,6 +1131,15 @@ function doPost(e) {
   } catch (parseErr) {
     result.success = false;
     result.error = 'Payload JSON inválido: ' + parseErr.message;
+    return ContentService.createTextOutput(JSON.stringify(result))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  var postAuth = isAuthorizedRequest_(body.token || (e && e.parameter && e.parameter.token) || '');
+  if (!postAuth.ok) {
+    result.success = false;
+    result.authRequired = true;
+    result.error = 'Acesso negado: chave de acesso privada (token) inválida ou ausente.';
     return ContentService.createTextOutput(JSON.stringify(result))
       .setMimeType(ContentService.MimeType.JSON);
   }
@@ -1200,7 +1297,7 @@ function doPost(e) {
         result.error = 'Nome de paciente inválido: não é permitido cadastrar nomes de exercícios ou bloqueios como pacientes.';
         return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
       }
-      getPacSheet_().appendRow([
+      getPacSheet_().appendRow(sanitizeRowCells_([
         body.id,
         body.nome,
         body.telefone || '',
@@ -1229,7 +1326,7 @@ function doPost(e) {
         body.valorAnteriorAte || '',
         body.responsavelPagamento || '',
         body.responsavelCpf || ''
-      ]);
+      ]));
 
     } else if (body.action === 'update_patient') {
       if (body.nome !== undefined && isInvalidPatientName_(body.nome)) {
@@ -1561,7 +1658,7 @@ function doPost(e) {
 
     /* ---------- Evoluções Clínicas ---------- */
     } else if (body.action === 'create_evolution') {
-      getEvoSheet_().appendRow([
+      getEvoSheet_().appendRow(sanitizeRowCells_([
         body.id,
         body.pacienteId || '',
         body.pacienteNome || '',
@@ -1574,7 +1671,7 @@ function doPost(e) {
         new Date().toISOString(),
         body.spo2 || '',
         body.observacoes || ''
-      ]);
+      ]));
 
     } else if (body.action === 'update_evolution') {
       var sEvo = getEvoSheet_();
@@ -1618,7 +1715,7 @@ function doPost(e) {
           result.duplicateOf = existingSessionId;
           result.entryId = existingSessionId;
         } else {
-          sAtendCreate.appendRow([
+          sAtendCreate.appendRow(sanitizeRowCells_([
             body.id,
             body.nome,
             body.data,
@@ -1629,7 +1726,7 @@ function doPost(e) {
             body.lat || '',
             body.lng || '',
             new Date().toISOString()
-          ]);
+          ]));
           result.entryId = body.id;
         }
       }

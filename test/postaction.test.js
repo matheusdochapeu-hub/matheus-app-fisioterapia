@@ -521,4 +521,65 @@ describe('Scarlet security & LGPD hardening', () => {
     assert.equal(weekNewYear.length, 1);
     assert.equal(weekNewYear[0].dateIso, '2027-01-01');
   });
+
+  test('notificação fica abaixo de mês/ano, pode ser fechada e reaberta individualmente ao lado de Exibir valores', () => {
+    const idxMonthNav = htmlSource.indexOf('<div class="month-nav">');
+    const idxBanner = htmlSource.indexOf('<div id="agendaBirthdayBanner">');
+    assert.ok(idxMonthNav > -1 && idxBanner > idxMonthNav, 'agendaBirthdayBanner deve ficar abaixo de month-nav');
+
+    const idxShowBtn = htmlSource.indexOf('id="agendaShowNotifsBtn"');
+    const idxEyeBtn = htmlSource.indexOf('id="agendaEyeToggleBtn"');
+    assert.ok(idxShowBtn > -1 && idxShowBtn < idxEyeBtn);
+    assert.ok(htmlSource.includes('Exibir notificações'));
+
+    const startIdx = htmlSource.indexOf('var MIN_BIRTHDAY_YEAR = 2027;');
+    const endIdx = htmlSource.indexOf('function renderAgendaTab(){');
+    const snippet = htmlSource.slice(startIdx, endIdx);
+
+    const ls = new Map();
+    const showBtnClasses = new Set(['eye-toggle-btn', 'hidden']);
+    const notifSandbox = {
+      patients: [{ id: 'p1', nome: 'Maria', dataNascimento: '1960-03-17', arquivado: 'Não' }],
+      agendaMonth: new Date(2027, 2, 1),
+      agendaSelectedDay: null,
+      localStorage: {
+        getItem: (k) => (ls.has(k) ? ls.get(k) : null),
+        setItem: (k, v) => { ls.set(k, String(v)); }
+      },
+      document: {
+        getElementById: (id) => {
+          if (id === 'agendaShowNotifsBtn') return { classList: { add: (c) => showBtnClasses.add(c), remove: (c) => showBtnClasses.delete(c) }, title: '' };
+          if (id === 'agendaBirthdayBanner') return { innerHTML: '' };
+          return null;
+        }
+      },
+      pad: (n) => (n < 10 ? '0' + n : '' + n),
+      isoDate: (d) => d.getFullYear() + '-' + (d.getMonth() + 1 < 10 ? '0' + (d.getMonth() + 1) : d.getMonth() + 1) + '-' + (d.getDate() < 10 ? '0' + d.getDate() : d.getDate()),
+      formatDateBR: (s) => s.split('-').reverse().join('/'),
+      monthLabelCap: () => 'Março De 2027',
+      onlyDigits: (s) => String(s || '').replace(/\D/g, ''),
+      getPatientDisplayName: (p) => p.nome,
+      isInvalidPatientName: () => false,
+      isBlockLabelName: () => false,
+      escapeHtml: (s) => String(s || ''),
+      Date, String, Number, Boolean, Array, Object, JSON, encodeURIComponent, RegExp
+    };
+    vm.createContext(notifSandbox);
+    vm.runInContext(snippet, notifSandbox);
+
+    notifSandbox.renderAgendaBirthdayNotification();
+    assert.equal(showBtnClasses.has('hidden'), true);
+
+    notifSandbox.dismissBirthdayNotification('month:2027-03');
+    notifSandbox.dismissBirthdayNotification('week:2027-05-09');
+    assert.equal(showBtnClasses.has('hidden'), false);
+    assert.equal(Object.keys(notifSandbox.getDismissedBirthdayNotifs()).length, 2);
+
+    // Reabre apenas a notificação desejada
+    notifSandbox.restoreBirthdayNotification('month:2027-03');
+    const remaining = notifSandbox.getDismissedBirthdayNotifs();
+    assert.equal(remaining['month:2027-03'], undefined);
+    assert.ok(remaining['week:2027-05-09']);
+    assert.equal(showBtnClasses.has('hidden'), false);
+  });
 });

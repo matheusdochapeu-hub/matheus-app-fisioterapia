@@ -180,4 +180,345 @@ describe('Scarlet security & LGPD hardening', () => {
     assert.ok(htmlSource.includes('function openLgpdModal()'));
     assert.ok(htmlSource.includes('function logoutAndWipeLocalDevice()'));
   });
+
+  test('Code.gs save_config persiste atalhos personalizados em Configuracoes e retorna no doGet', () => {
+    const { sandbox, ss } = createScarletSandbox('sc_token_cfg_123');
+    const customEstado = [{ id: 'e1', label: 'Dor lombar', text: 'Relata dor lombar moderada.' }];
+    const customCondutas = [{ id: 'c1', label: '+ Ventosa', text: 'Ventosaterapia miofascial.' }];
+
+    const resSave1 = JSON.parse(sandbox.doPost({
+      postData: {
+        contents: JSON.stringify({
+          action: 'save_config',
+          token: 'sc_token_cfg_123',
+          config: {
+            AtalhosEstadoClinico: JSON.stringify(customEstado),
+            AtalhosCondutas: JSON.stringify(customCondutas)
+          }
+        })
+      }
+    }).getContent());
+    assert.equal(resSave1.success, true);
+    assert.deepEqual(Array.from(resSave1.savedKeys), ['AtalhosEstadoClinico', 'AtalhosCondutas']);
+    const countAfterFirstSave = ss.getSheetByName('Configuracoes')._rows.length;
+
+    // Atualiza chave existente sem duplicar linha
+    const updatedEstado = [{ id: 'e2', label: 'Sem dor', text: 'Sem queixas.' }];
+    const resSave2 = JSON.parse(sandbox.doPost({
+      postData: {
+        contents: JSON.stringify({
+          action: 'save_config',
+          token: 'sc_token_cfg_123',
+          config: { AtalhosEstadoClinico: JSON.stringify(updatedEstado) }
+        })
+      }
+    }).getContent());
+    assert.equal(resSave2.success, true);
+
+    const cfgRows = ss.getSheetByName('Configuracoes')._rows;
+    assert.equal(cfgRows.length, countAfterFirstSave);
+    assert.equal(cfgRows.filter((r) => r[0] === 'AtalhosEstadoClinico').length, 1);
+
+    const getRes = JSON.parse(sandbox.doGet({ parameter: { token: 'sc_token_cfg_123' } }).getContent());
+    assert.equal(getRes.success, true);
+    assert.ok(Array.isArray(getRes.config));
+    const foundEst = getRes.config.find((r) => r.Chave === 'AtalhosEstadoClinico');
+    assert.ok(foundEst);
+    assert.deepEqual(JSON.parse(foundEst.Valor), updatedEstado);
+  });
+
+  test('atendimentos.html possui script valido, containers de atalhos editaveis e hidrata config em array', () => {
+    const scripts = [...htmlSource.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]);
+    assert.ok(scripts.length > 0);
+    for (const s of scripts) {
+      new vm.Script(s);
+    }
+
+    for (const marker of [
+      'id="newEvoEstadoChips"',
+      'id="newEvoCondutasChips"',
+      'id="editEvoEstadoChips"',
+      'id="editEvoCondutasChips"',
+      'function openQuickShortcutsManager(',
+      'function hydrateQuickShortcutsFromConfig('
+    ]) {
+      assert.ok(htmlSource.includes(marker), 'Falta marcador: ' + marker);
+    }
+
+    const startIdx = htmlSource.indexOf('var DEFAULT_QUICK_ESTADO = [');
+    const endIdx = htmlSource.indexOf('function applyQuickShortcutByIndex(');
+    assert.ok(startIdx > -1 && endIdx > startIdx);
+    const snippet = htmlSource.slice(startIdx, endIdx);
+
+    const lsMap = new Map();
+    const uiSandbox = {
+      localStorage: {
+        getItem: (k) => (lsMap.has(k) ? lsMap.get(k) : null),
+        setItem: (k, v) => { lsMap.set(k, String(v)); }
+      },
+      Date, JSON, String, Number, Boolean, Array, Object
+    };
+    vm.createContext(uiSandbox);
+    vm.runInContext(snippet, uiSandbox);
+
+    assert.equal(uiSandbox.getQuickShortcuts('estado').length, 5);
+    assert.equal(uiSandbox.getQuickShortcuts('condutas').length, 8);
+
+    const cloudArr = [
+      { Chave: 'AtalhosEstadoClinico', Valor: JSON.stringify([{ id: 'x1', label: 'Cervicalgia', text: 'Dor cervical.' }]) },
+      { Chave: 'AtalhosCondutas', Valor: JSON.stringify([{ id: 'y1', label: '+ TENS', text: 'TENS cervical.' }]) }
+    ];
+    uiSandbox.hydrateQuickShortcutsFromConfig(cloudArr);
+
+    assert.equal(lsMap.get('ft_quick_estado_v1') !== undefined, true);
+    assert.equal(lsMap.get('ft_quick_condutas_v1') !== undefined, true);
+    assert.equal(uiSandbox.getQuickShortcuts('estado')[0].label, 'Cervicalgia');
+    assert.equal(uiSandbox.getQuickShortcuts('condutas')[0].label, '+ TENS');
+  });
+
+  test('Code.gs cria, atualiza, remove e sincroniza eventos anuais de aniversário a partir de 2027 no Google Agenda', () => {
+    const sheets = new Map();
+    const createdSeries = [];
+    const deletedSeriesIds = [];
+    let evSeq = 1;
+
+    function makeSheet(name) {
+      const rows = [];
+      return {
+        _rows: rows,
+        getName: () => name,
+        getLastRow: () => rows.length,
+        getMaxColumns: () => (rows[0] ? rows[0].length : 0),
+        insertColumnsAfter: (after, cnt) => {
+          for (const r of rows) while (r.length < after + cnt) r.push('');
+        },
+        setFrozenRows: () => {},
+        appendRow: (arr) => { rows.push(arr.slice()); },
+        deleteRow: (rowIndex1Based) => { rows.splice(rowIndex1Based - 1, 1); },
+        getDataRange: () => ({
+          getValues: () => rows.map((r) => r.slice())
+        }),
+        getRange: (r, c, nr, nc) => ({
+          setFontWeight: () => {},
+          getValues: () => {
+            const out = [];
+            for (let i = 0; i < (nr || 1); i++) {
+              const row = rows[r - 1 + i] || [];
+              const sl = [];
+              for (let j = 0; j < (nc || 1); j++) sl.push(row[c - 1 + j]);
+              out.push(sl);
+            }
+            return out;
+          },
+          setValue: (v) => {
+            while (rows.length < r) rows.push([]);
+            while (rows[r - 1].length < c) rows[r - 1].push('');
+            rows[r - 1][c - 1] = v;
+          },
+          setValues: (vals) => {
+            for (let i = 0; i < vals.length; i++) {
+              const ri = r - 1 + i;
+              while (rows.length <= ri) rows.push([]);
+              for (let j = 0; j < vals[i].length; j++) {
+                const ci = c - 1 + j;
+                while (rows[ri].length <= ci) rows[ri].push('');
+                rows[ri][ci] = vals[i][j];
+              }
+            }
+          }
+        })
+      };
+    }
+
+    const calMock = {
+      getId: () => 'scarletsantos7@gmail.com',
+      getName: () => 'Scarlet Santos',
+      createAllDayEventSeries: (title, startDate, recurrence, opts) => {
+        const id = 'bday_ser_' + (evSeq++);
+        const rec = { id, title, startDate, recurrence, opts };
+        createdSeries.push(rec);
+        return { getId: () => id };
+      },
+      getEventSeriesById: (id) => {
+        const found = createdSeries.find((x) => x.id === id && !deletedSeriesIds.includes(id));
+        if (!found) return null;
+        return { deleteEventSeries: () => { deletedSeriesIds.push(id); } };
+      },
+      getEventById: () => null
+    };
+
+    const ss = {
+      getSheetByName: (n) => sheets.get(n) || null,
+      insertSheet: (n) => { const s = makeSheet(n); sheets.set(n, s); return s; },
+      deleteSheet: (sh) => { sheets.delete(sh.getName()); },
+      getSpreadsheetTimeZone: () => 'America/Sao_Paulo'
+    };
+
+    const calSandbox = {
+      console: { warn: () => {}, log: () => {}, error: () => {} },
+      Logger: { log: () => {} },
+      Utilities: {
+        getUuid: () => '12345678-1234-1234-1234-1234567890ab',
+        formatDate: (d) => d.toISOString().slice(0, 10)
+      },
+      PropertiesService: { getScriptProperties: () => ({ getProperty: () => null }) },
+      SpreadsheetApp: { getActiveSpreadsheet: () => ss },
+      Session: { getEffectiveUser: () => ({ getEmail: () => 'scarletsantos7@gmail.com' }) },
+      CalendarApp: {
+        getDefaultCalendar: () => calMock,
+        getCalendarById: () => calMock,
+        getAllCalendars: () => [calMock],
+        newRecurrence: () => ({ addYearlyRule: () => ({ freq: 'YEARLY' }) })
+      },
+      LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => {} }) },
+      ContentService: {
+        MimeType: { JSON: 'JSON', JAVASCRIPT: 'JS' },
+        createTextOutput: (txt) => ({ getContent: () => txt, setMimeType() { return this; } })
+      },
+      Date, Math, JSON, String, Number, Boolean, Array, Object, RegExp, Error
+    };
+
+    vm.createContext(calSandbox);
+    vm.runInContext(codeGsSource, calSandbox);
+
+    // 1. Novo paciente já com aniversário cria série a partir de 2027
+    const resNew = JSON.parse(calSandbox.doPost({
+      postData: {
+        contents: JSON.stringify({
+          action: 'create_patient',
+          id: 'p_novo',
+          nome: 'Ana Maria',
+          nomeFantasia: 'Ana',
+          dataNascimento: '1958-05-14'
+        })
+      }
+    }).getContent());
+    assert.equal(resNew.success, true);
+    assert.equal(resNew.birthdayEventId, 'bday_ser_1');
+    assert.equal(createdSeries[0].startDate.getFullYear(), 2027);
+    assert.equal(createdSeries[0].startDate.getMonth(), 4);
+    assert.equal(createdSeries[0].startDate.getDate(), 14);
+    assert.ok(createdSeries[0].title.includes('Ana'));
+
+    // 2. Paciente novo sem data -> insere data depois via update_patient
+    calSandbox.doPost({
+      postData: {
+        contents: JSON.stringify({
+          action: 'create_patient',
+          id: 'p_sem_data',
+          nome: 'Carlos Silva',
+          dataNascimento: ''
+        })
+      }
+    });
+    assert.equal(createdSeries.length, 1);
+
+    const resUpd = JSON.parse(calSandbox.doPost({
+      postData: {
+        contents: JSON.stringify({
+          action: 'update_patient',
+          id: 'p_sem_data',
+          dataNascimento: '1970-11-20'
+        })
+      }
+    }).getContent());
+    assert.equal(resUpd.success, true);
+    assert.equal(resUpd.birthdayEventId, 'bday_ser_2');
+    assert.equal(createdSeries[1].startDate.getFullYear(), 2027);
+    assert.equal(createdSeries[1].startDate.getMonth(), 10);
+    assert.equal(createdSeries[1].startDate.getDate(), 20);
+
+    // 3. Paciente preexistente na planilha (sem BirthdayEventId) é sincronizado por sync_birthdays; arquivado é ignorado
+    const pacSheet = ss.getSheetByName('Pacientes');
+    pacSheet.appendRow([
+      'p_legado', 'Dona Lucia', '', '', '', '', '', '', '', '1945-03-08',
+      '', '', '', '', '', '', '', '', 'Não', '', 'Lucia', '', '', '', '', '', '', '', ''
+    ]);
+    pacSheet.appendRow([
+      'p_arch', 'Paciente Arquivado', '', '', '', '', '', '', '', '1950-07-01',
+      '', '', '', '', '', '', '', '', 'Sim', '', '', '', '', '', '', '', '', '', ''
+    ]);
+
+    const resSync = JSON.parse(calSandbox.doPost({
+      postData: { contents: JSON.stringify({ action: 'sync_birthdays' }) }
+    }).getContent());
+    assert.equal(resSync.success, true);
+    assert.equal(resSync.syncedCount, 1);
+    assert.equal(resSync.birthdayEventIds.p_legado, 'bday_ser_3');
+    assert.equal(resSync.birthdayEventIds.p_arch, undefined);
+
+    // 4. Arquivar remove o evento do calendário
+    const resArch = JSON.parse(calSandbox.doPost({
+      postData: {
+        contents: JSON.stringify({
+          action: 'update_patient',
+          id: 'p_novo',
+          arquivado: 'Sim'
+        })
+      }
+    }).getContent());
+    assert.equal(resArch.success, true);
+    assert.equal(resArch.birthdayEventId, '');
+    assert.ok(deletedSeriesIds.includes('bday_ser_1'));
+  });
+
+  test('atendimentos.html marca aniversários no calendário 2027+ e notifica na semana na aba Agenda', () => {
+    for (const marker of [
+      'id="agendaBirthdayTabBadge"',
+      'id="agendaBirthdayBanner"',
+      'function parseBirthMonthDay(',
+      'function getPatientBirthdaysInMonth(',
+      'function getPatientBirthdaysInWeek(',
+      'function renderAgendaBirthdayNotification(',
+      'function maybeAutoSyncBirthdays('
+    ]) {
+      assert.ok(htmlSource.includes(marker), 'Falta marcador: ' + marker);
+    }
+
+    const startIdx = htmlSource.indexOf('var MIN_BIRTHDAY_YEAR = 2027;');
+    const endIdx = htmlSource.indexOf('function renderAgendaTab(){');
+    assert.ok(startIdx > -1 && endIdx > startIdx);
+    const snippet = htmlSource.slice(startIdx, endIdx);
+
+    const bdaySandbox = {
+      patients: [
+        { id: 'p1', nome: 'Maria Clara', nomeFantasia: 'Dona Maria', dataNascimento: '1952-05-14', arquivado: 'Não', telefone: '16991234567' },
+        { id: 'p2', nome: 'João Ano Novo', nomeFantasia: '', dataNascimento: '1980-01-01', arquivado: 'Não', telefone: '' },
+        { id: 'p3', nome: 'Bissexto Teste', nomeFantasia: '', dataNascimento: '29/02/1992', arquivado: 'Não', telefone: '' },
+        { id: 'p4', nome: 'Arquivado Teste', nomeFantasia: '', dataNascimento: '1970-05-14', arquivado: 'Sim', telefone: '' }
+      ],
+      pad: (n) => (n < 10 ? '0' + n : '' + n),
+      isoDate: (d) => d.getFullYear() + '-' + (d.getMonth() + 1 < 10 ? '0' + (d.getMonth() + 1) : d.getMonth() + 1) + '-' + (d.getDate() < 10 ? '0' + d.getDate() : d.getDate()),
+      onlyDigits: (s) => String(s || '').replace(/\D/g, ''),
+      getPatientDisplayName: (p) => (p.nomeFantasia || p.nome),
+      isInvalidPatientName: () => false,
+      isBlockLabelName: () => false,
+      Date, String, Number, Boolean, Array, Object, encodeURIComponent, RegExp
+    };
+    vm.createContext(bdaySandbox);
+    vm.runInContext(snippet, bdaySandbox);
+
+    // Somente 2027 em diante
+    assert.equal(bdaySandbox.getBirthdayIsoForYear('1952-05-14', 2026), '');
+    assert.equal(bdaySandbox.getBirthdayIsoForYear('1952-05-14', 2027), '2027-05-14');
+    assert.equal(bdaySandbox.getBirthdayIsoForYear('29/02/1992', 2027), '2027-02-28');
+    assert.equal(bdaySandbox.getBirthdayIsoForYear('29/02/1992', 2028), '2028-02-29');
+
+    // Mapa mensal ignora 2026 e arquivados
+    assert.deepEqual(Object.keys(bdaySandbox.getPatientBirthdaysInMonth(2026, 4)), []);
+    const may2027 = bdaySandbox.getPatientBirthdaysInMonth(2027, 4);
+    assert.equal((may2027['2027-05-14'] || []).length, 1);
+    assert.equal(may2027['2027-05-14'][0].id, 'p1');
+
+    // Notificação na semana do aniversário
+    const weekMay = bdaySandbox.getPatientBirthdaysInWeek('2027-05-11');
+    assert.equal(weekMay.length, 1);
+    assert.equal(weekMay[0].dateIso, '2027-05-14');
+    assert.equal(weekMay[0].ageLabel, '75 anos');
+
+    // Semana da virada 2026 -> 2027 inclui 01/01/2027 sem incluir datas de 2026
+    const weekNewYear = bdaySandbox.getPatientBirthdaysInWeek('2026-12-30');
+    assert.equal(weekNewYear.length, 1);
+    assert.equal(weekNewYear[0].dateIso, '2027-01-01');
+  });
 });

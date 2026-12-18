@@ -142,6 +142,7 @@ describe('Calendário da Aba Agenda — Mês/Semana/Dia e Início da Semana', ()
 
   it('inicia a semana na segunda-feira (1) por padrão e permite domingo (0) ou dia personalizado', () => {
     const { ctx, store } = buildCalendarSandbox();
+    assert.equal(ctx.getCalendarMonthStart(), 0);
     assert.equal(ctx.getCalendarWeekStart(), 1);
     assert.deepEqual(Array.from(ctx.getOrderedWeekdays(1, 'short')), ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']);
     assert.deepEqual(Array.from(ctx.getOrderedWeekdays(0, 'short')), ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']);
@@ -152,9 +153,15 @@ describe('Calendário da Aba Agenda — Mês/Semana/Dia e Início da Semana', ()
     assert.equal(ctx.getMonthLeadingBlanks(2026, 10, 0), 0);
     assert.equal(ctx.getMonthLeadingBlanks(2026, 10, 3), 4);
 
+    ctx.setCalendarMonthStart(1);
+    assert.equal(ctx.getCalendarMonthStart(), 1);
+    assert.equal(store[ctx.CAL_MONTH_START_KEY], '1');
+    assert.equal(ctx.getCalendarWeekStart(), 1);
+
     ctx.setCalendarWeekStart(0);
     assert.equal(ctx.getCalendarWeekStart(), 0);
     assert.equal(store[ctx.CAL_WEEK_START_KEY], '0');
+    assert.equal(ctx.getCalendarMonthStart(), 1);
 
     ctx.setCalendarWeekStart(4);
     assert.equal(ctx.getCalendarWeekStart(), 4);
@@ -219,14 +226,14 @@ describe('Calendário da Aba Agenda — Mês/Semana/Dia e Início da Semana', ()
       { id: 's5', pacienteId: 'p2', pacienteNome: 'Bruno Costa', data: '2026-11-25', hora: '16:00', status: 'Agendado', valor: 150 }
     ];
 
-    // 1. Modo Mês -> todos os 5 atendimentos do mês
+    // 1. Modo Mês -> padrão da Scarlet começa no domingo (0)
     ctx.agendaMonth = new Date(2026, 10, 1);
     ctx.agendaAnchorDate = '2026-11-10';
     ctx.agendaSelectedDay = null;
     ctx.setAgendaViewMode('month');
     assert.equal(elements.agendaKpiTotal.textContent, 5);
     assert.ok(elements.agendaCalendarGrid.innerHTML.includes('cal-grid'));
-    assert.ok(elements.agendaCalendarGrid.innerHTML.indexOf('>Seg<') < elements.agendaCalendarGrid.innerHTML.indexOf('>Dom<'));
+    assert.ok(elements.agendaCalendarGrid.innerHTML.indexOf('>Dom<') < elements.agendaCalendarGrid.innerHTML.indexOf('>Seg<'));
     assert.ok(elements.agendaDayList.innerHTML.includes('04/11/2026'));
     assert.ok(elements.agendaDayList.innerHTML.includes('25/11/2026'));
 
@@ -249,5 +256,120 @@ describe('Calendário da Aba Agenda — Mês/Semana/Dia e Início da Semana', ()
     assert.ok(elements.agendaCalendarGrid.innerHTML.includes('cal-day-strip'));
     assert.ok(elements.agendaDayList.innerHTML.includes('10/11/2026'));
     assert.ok(!elements.agendaDayList.innerHTML.includes('12/11/2026'), 'Não deve listar sessões de outros dias');
+  });
+
+  it('mantém configuração independente entre início do calendário mensal (domingo padrão) e semanal (segunda padrão)', () => {
+    const { ctx, elements, store } = buildCalendarSandbox();
+    ctx.updateGCalBannerUI = () => {};
+    ctx.updateCheckinTabVisibility = () => {};
+    ctx.verificarConexaoGCalSilenciosa = () => {};
+    ctx.populateAgendaFilters = () => {};
+    ctx.renderAgendaBirthdayNotification = () => {};
+    ctx.reconcileSchedulesWithEntries = () => {};
+    ctx.rebuildFinancialDupIndex = () => {};
+    ctx.renderDepartureFromHomeCard = () => '';
+    ctx.renderTransitionCardBetweenSchedules = () => '';
+    ctx.requestRoutesCalculation = () => {};
+    ctx.isFinancialsHidden = () => false;
+
+    assert.equal(ctx.getCalendarMonthStart(), 0);
+    assert.equal(ctx.getCalendarWeekStart(), 1);
+
+    ctx.setCalendarMonthStart(3);
+    assert.equal(ctx.getCalendarMonthStart(), 3);
+    assert.equal(ctx.getCalendarWeekStart(), 1);
+    assert.equal(store[ctx.CAL_MONTH_START_KEY], '3');
+
+    ctx.setCalendarWeekStart(6);
+    assert.equal(ctx.getCalendarWeekStart(), 6);
+    assert.equal(ctx.getCalendarMonthStart(), 3);
+    assert.equal(store[ctx.CAL_WEEK_START_KEY], '6');
+
+    ctx.setCalendarMonthStart(0);
+    ctx.setCalendarWeekStart(1);
+    ctx.agendaMonth = new Date(2026, 10, 1);
+    ctx.agendaAnchorDate = '2026-11-10';
+    ctx.setAgendaViewMode('month');
+    assert.ok(elements.agendaCalendarGrid.innerHTML.indexOf('>Dom<') < elements.agendaCalendarGrid.innerHTML.indexOf('>Seg<'));
+    ctx.setAgendaViewMode('week');
+    const segIdx = elements.agendaCalendarGrid.innerHTML.indexOf('>SEG<');
+    const domIdx = elements.agendaCalendarGrid.innerHTML.indexOf('>DOM<');
+    assert.ok(segIdx !== -1 && domIdx !== -1 && segIdx < domIdx);
+  });
+
+  it('detecta evoluções pendentes após check-in e exibe selo, notificação e banner na aba Evoluções', () => {
+    const { ctx, elements } = buildCalendarSandbox();
+    ctx.updateGCalBannerUI = () => {};
+    ctx.updateCheckinTabVisibility = () => {};
+    ctx.verificarConexaoGCalSilenciosa = () => {};
+    ctx.populateAgendaFilters = () => {};
+    ctx.reconcileSchedulesWithEntries = () => {};
+    ctx.rebuildFinancialDupIndex = () => {};
+    ctx.renderDepartureFromHomeCard = () => '';
+    ctx.renderTransitionCardBetweenSchedules = () => '';
+    ctx.requestRoutesCalculation = () => {};
+    ctx.isFinancialsHidden = () => false;
+
+    const addMockEl = (id) => {
+      const classes = new Set();
+      elements[id] = {
+        id,
+        textContent: '',
+        innerHTML: '',
+        style: {},
+        classList: {
+          add: (c) => classes.add(c),
+          remove: (c) => classes.delete(c),
+          toggle: (c, f) => (f === true ? classes.add(c) : f === false ? classes.delete(c) : classes.has(c) ? classes.delete(c) : classes.add(c)),
+          contains: (c) => classes.has(c)
+        },
+        setAttribute: () => {},
+        getAttribute: () => null
+      };
+      return elements[id];
+    };
+    const tabBadge = addMockEl('evolucoesPendingTabBadge');
+    const evoBanner = addMockEl('evoPendingBanner');
+
+    const _now = new Date();
+    const todayIso = `${_now.getFullYear()}-${String(_now.getMonth() + 1).padStart(2, '0')}-${String(_now.getDate()).padStart(2, '0')}`;
+    ctx.agendaMonth = new Date(_now.getFullYear(), _now.getMonth(), 1);
+    ctx.patients = [
+      { id: 'p1', nome: 'Ana Silva', valorPadrao: 120 },
+      { id: 'p2', nome: 'Bruno Souza', valorPadrao: 150 }
+    ];
+    ctx.entries = [];
+    ctx.schedules = [
+      { id: 's1', pacienteId: 'p1', pacienteNome: 'Ana Silva', data: todayIso, hora: '09:00', status: 'Realizado', valor: 120 },
+      { id: 's2', pacienteId: 'p2', pacienteNome: 'Bruno Souza', data: todayIso, hora: '10:00', status: 'Realizado', valor: 150 },
+      { id: 's3', pacienteId: 'p2', pacienteNome: 'Bruno Souza', data: todayIso, hora: '11:00', status: 'Agendado', valor: 150 }
+    ];
+    ctx.evolutions = [
+      { id: 'e1', pacienteId: 'p2', pacienteNome: 'Bruno Souza', data: todayIso, hora: '10:00', evolucao: 'Sessão normal' }
+    ];
+
+    const pendingInfo = ctx.buildPendingEvolutionIdSet(ctx.schedules);
+    assert.equal(pendingInfo.pendingIds.s1, true);
+    assert.equal(pendingInfo.pendingIds.s2, undefined);
+    assert.equal(pendingInfo.pendingIds.s3, undefined);
+
+    const recent = ctx.getRecentPendingEvolutions(30);
+    assert.equal(recent.length, 1);
+    assert.equal(recent[0].scheduleId, 's1');
+
+    ctx.agendaAnchorDate = todayIso;
+    ctx.setAgendaViewMode('day');
+    assert.ok(elements.agendaDayList.innerHTML.includes('Sem evolução'));
+    assert.ok(elements.agendaBirthdayBanner.innerHTML.includes('evo-pending-notif-card'));
+    assert.equal(tabBadge.textContent, '1');
+    assert.ok(evoBanner.innerHTML.includes('Ana Silva'));
+
+    ctx.evolutions.push({ id: 'e2', pacienteId: 'p1', pacienteNome: 'Ana Silva', data: todayIso, hora: '09:00', evolucao: 'Feita' });
+    ctx.renderAgendaTab();
+    assert.equal(ctx.getRecentPendingEvolutions(30).length, 0);
+    assert.ok(!elements.agendaDayList.innerHTML.includes('Sem evolução'));
+    assert.ok(!elements.agendaBirthdayBanner.innerHTML.includes('evo-pending-notif-card'));
+    assert.equal(tabBadge.classList.contains('hidden'), true);
+    assert.equal(tabBadge.textContent, '');
   });
 });

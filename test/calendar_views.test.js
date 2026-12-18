@@ -358,15 +358,20 @@ describe('Calendário da Aba Agenda — Mês/Semana/Dia e Início da Semana', ()
     ctx.agendaAnchorDate = todayIso;
     ctx.setAgendaViewMode('day');
     assert.ok(elements.agendaDayList.innerHTML.includes('Sem evolução'));
-    assert.ok(elements.agendaBirthdayBanner.innerHTML.includes('evo-pending-notif-card'));
+    assert.ok(!elements.agendaBirthdayBanner.innerHTML.includes('evo-pending-notif-card'), 'Não deve exibir notificação de evolução na Agenda');
+    assert.ok(evoBanner.innerHTML.includes('evo-pending-notif-card'), 'Deve exibir notificação apenas na aba Evoluções');
+    assert.ok(evoBanner.innerHTML.includes('Expandir lista'));
     assert.equal(tabBadge.textContent, '1');
+    ctx.togglePendingEvosExpand();
     assert.ok(evoBanner.innerHTML.includes('Ana Silva'));
+    ctx.togglePendingEvosExpand();
 
     ctx.evolutions.push({ id: 'e2', pacienteId: 'p1', pacienteNome: 'Ana Silva', data: todayIso, hora: '09:00', evolucao: 'Feita' });
     ctx.renderAgendaTab();
     assert.equal(ctx.getRecentPendingEvolutions(30).length, 0);
     assert.ok(!elements.agendaDayList.innerHTML.includes('Sem evolução'));
     assert.ok(!elements.agendaBirthdayBanner.innerHTML.includes('evo-pending-notif-card'));
+    assert.equal(evoBanner.innerHTML, '');
     assert.equal(tabBadge.classList.contains('hidden'), true);
     assert.equal(tabBadge.textContent, '');
   });
@@ -497,19 +502,19 @@ describe('Calendário da Aba Agenda — Mês/Semana/Dia e Início da Semana', ()
     }));
 
     ctx.renderAgendaTab();
-    // Recolhida por padrão: mostra badge 7 e botão Expandir, sem renderizar os itens
-    assert.ok(elements.agendaBirthdayBanner.innerHTML.includes('evo-pending-notif-card'));
-    assert.ok(elements.agendaBirthdayBanner.innerHTML.includes('Expandir lista'));
-    assert.ok(!elements.agendaBirthdayBanner.innerHTML.includes('evo-pending-notif-item'));
+    // Recolhida por padrão exclusivamente na aba Evoluções (ausente na Agenda)
+    assert.ok(!elements.agendaBirthdayBanner.innerHTML.includes('evo-pending-notif-card'));
+    assert.ok(evoBanner.innerHTML.includes('evo-pending-notif-card'));
+    assert.ok(evoBanner.innerHTML.includes('Expandir lista'));
+    assert.ok(!evoBanner.innerHTML.includes('evo-pending-notif-item'));
     assert.equal(tabBadge.textContent, '7');
 
     // Expandir exibe todos os 7 itens (sem cortar em 5) e inclui botão Concluir
     ctx.togglePendingEvosExpand();
-    assert.ok(elements.agendaBirthdayBanner.innerHTML.includes('Recolher'));
+    assert.ok(evoBanner.innerHTML.includes('Recolher'));
     for (let i = 1; i <= 7; i++) {
-      assert.ok(elements.agendaBirthdayBanner.innerHTML.includes(`Paciente Pendente ${i}`));
+      assert.ok(evoBanner.innerHTML.includes(`Paciente Pendente ${i}`));
     }
-    assert.ok(elements.agendaBirthdayBanner.innerHTML.includes('Concluir'));
     assert.ok(evoBanner.innerHTML.includes('Concluir'));
 
     // Concluir pede confirmação antes de excluir definitivamente

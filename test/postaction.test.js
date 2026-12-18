@@ -263,17 +263,26 @@ describe('Scarlet security & LGPD hardening', () => {
 
     assert.equal(uiSandbox.getQuickShortcuts('estado').length, 5);
     assert.equal(uiSandbox.getQuickShortcuts('condutas').length, 8);
+    assert.equal(uiSandbox.getQuickShortcuts('observacoes').length, 0);
 
     const cloudArr = [
       { Chave: 'AtalhosEstadoClinico', Valor: JSON.stringify([{ id: 'x1', label: 'Cervicalgia', text: 'Dor cervical.' }]) },
-      { Chave: 'AtalhosCondutas', Valor: JSON.stringify([{ id: 'y1', label: '+ TENS', text: 'TENS cervical.' }]) }
+      { Chave: 'AtalhosCondutas', Valor: JSON.stringify([{ id: 'y1', label: '+ TENS', text: 'TENS cervical.' }]) },
+      { Chave: 'AtalhosObservacoes', Valor: JSON.stringify([{ id: 'o1', label: 'Sem queixas', text: 'Sem queixas após sessão.' }]) }
     ];
     uiSandbox.hydrateQuickShortcutsFromConfig(cloudArr);
 
     assert.equal(lsMap.get('ft_quick_estado_v1') !== undefined, true);
     assert.equal(lsMap.get('ft_quick_condutas_v1') !== undefined, true);
+    assert.equal(lsMap.get('ft_quick_observacoes_v1') !== undefined, true);
     assert.equal(uiSandbox.getQuickShortcuts('estado')[0].label, 'Cervicalgia');
     assert.equal(uiSandbox.getQuickShortcuts('condutas')[0].label, '+ TENS');
+    assert.equal(uiSandbox.getQuickShortcuts('observacoes')[0].label, 'Sem queixas');
+
+    assert.ok(htmlSource.includes('id="newEvoObsChips"'));
+    assert.ok(htmlSource.includes('id="editEvoObsChips"'));
+    assert.ok(htmlSource.includes("DEFAULT_NEW_EVO_OBS = 'Sessão finalizada sem intercorrências'"));
+    assert.ok(htmlSource.includes('if(!observacoes){'));
   });
 
   test('Code.gs cria, atualiza, remove e sincroniza eventos anuais de aniversário a partir de 2027 no Google Agenda', () => {

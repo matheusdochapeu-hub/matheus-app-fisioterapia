@@ -73,7 +73,8 @@ function getConfiguredAccessToken_() {
 
 function isAuthorizedRequest_(providedToken) {
   var expected = getConfiguredAccessToken_();
-  if (!expected) return { ok: true, tokenConfigured: false };
+  // Sem ACCESS_TOKEN configurado a API nunca fica aberta (dados clínicos sensíveis).
+  if (!expected) return { ok: false, tokenConfigured: false };
   var provided = String(providedToken || '').trim();
   if (!provided || !constantTimeEquals_(provided, expected)) {
     return { ok: false, tokenConfigured: true };
@@ -1211,7 +1212,10 @@ function doGet(e) {
       success: false,
       status: 'error',
       authRequired: true,
-      error: 'Acesso negado: informe a chave de acesso privada (token) nas Configurações.'
+      tokenConfigured: authCheck.tokenConfigured,
+      error: authCheck.tokenConfigured
+        ? 'Acesso negado: informe a chave de acesso privada (token) nas Configurações.'
+        : 'Servidor sem chave privada configurada. Execute ativarProtecaoPorToken() no editor do Apps Script e cole o token exibido nas Configurações do app.'
     });
     if (callback) {
       var cleanDeniedCb = String(callback).replace(/[^a-zA-Z0-9_$.]/g, "");
@@ -1274,7 +1278,10 @@ function doPost(e) {
   if (!postAuth.ok) {
     result.success = false;
     result.authRequired = true;
-    result.error = 'Acesso negado: chave de acesso privada (token) inválida ou ausente.';
+    result.tokenConfigured = postAuth.tokenConfigured;
+    result.error = postAuth.tokenConfigured
+      ? 'Acesso negado: chave de acesso privada (token) inválida ou ausente.'
+      : 'Servidor sem chave privada configurada. Execute ativarProtecaoPorToken() no editor do Apps Script e cole o token exibido nas Configurações do app.';
     return ContentService.createTextOutput(JSON.stringify(result))
       .setMimeType(ContentService.MimeType.JSON);
   }

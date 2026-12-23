@@ -129,7 +129,21 @@ describe('Scarlet security & LGPD hardening', () => {
     return { sandbox, ss };
   }
 
-  test('Code.gs exige ACCESS_TOKEN em doGet, JSONP e doPost quando ativado e bloqueia formula injection', () => {
+  test('Code.gs nunca fica aberto: exige ACCESS_TOKEN configurado (fail-closed) e bloqueia formula injection', () => {
+  const semToken = createScarletSandbox();
+  const getSemConfig = JSON.parse(semToken.sandbox.doGet({ parameter: {} }).getContent());
+  assert.equal(getSemConfig.success, false, 'sem ACCESS_TOKEN o GET deve ser negado');
+  assert.equal(getSemConfig.authRequired, true);
+  assert.equal(getSemConfig.tokenConfigured, false);
+  const postSemConfig = JSON.parse(semToken.sandbox.doPost({
+    postData: { contents: JSON.stringify({ action: 'create_patient', id: 'px', nome: 'Teste' }) }
+  }).getContent());
+  assert.equal(postSemConfig.success, false, 'sem ACCESS_TOKEN o POST deve ser negado');
+  assert.equal(postSemConfig.authRequired, true);
+  assert.equal(postSemConfig.tokenConfigured, false);
+});
+
+test('Code.gs exige ACCESS_TOKEN em doGet, JSONP e doPost quando ativado e bloqueia formula injection', () => {
     const { sandbox, ss } = createScarletSandbox('sc_segredo_teste_999');
 
     // GET sem token bloqueado
@@ -370,7 +384,7 @@ describe('Scarlet security & LGPD hardening', () => {
         getUuid: () => '12345678-1234-1234-1234-1234567890ab',
         formatDate: (d) => d.toISOString().slice(0, 10)
       },
-      PropertiesService: { getScriptProperties: () => ({ getProperty: () => null }) },
+      PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k === 'ACCESS_TOKEN' ? 'sc_bday_token' : null) }) },
       SpreadsheetApp: { getActiveSpreadsheet: () => ss },
       Session: { getEffectiveUser: () => ({ getEmail: () => 'scarletsantos7@gmail.com' }) },
       CalendarApp: {
@@ -395,6 +409,7 @@ describe('Scarlet security & LGPD hardening', () => {
       postData: {
         contents: JSON.stringify({
           action: 'create_patient',
+          token: 'sc_bday_token',
           id: 'p_novo',
           nome: 'Ana Maria',
           nomeFantasia: 'Ana',
@@ -414,6 +429,7 @@ describe('Scarlet security & LGPD hardening', () => {
       postData: {
         contents: JSON.stringify({
           action: 'create_patient',
+          token: 'sc_bday_token',
           id: 'p_sem_data',
           nome: 'Carlos Silva',
           dataNascimento: ''
@@ -426,6 +442,7 @@ describe('Scarlet security & LGPD hardening', () => {
       postData: {
         contents: JSON.stringify({
           action: 'update_patient',
+          token: 'sc_bday_token',
           id: 'p_sem_data',
           dataNascimento: '1970-11-20'
         })
@@ -449,7 +466,7 @@ describe('Scarlet security & LGPD hardening', () => {
     ]);
 
     const resSync = JSON.parse(calSandbox.doPost({
-      postData: { contents: JSON.stringify({ action: 'sync_birthdays' }) }
+      postData: { contents: JSON.stringify({ action: 'sync_birthdays', token: 'sc_bday_token' }) }
     }).getContent());
     assert.equal(resSync.success, true);
     assert.equal(resSync.syncedCount, 1);
@@ -461,6 +478,7 @@ describe('Scarlet security & LGPD hardening', () => {
       postData: {
         contents: JSON.stringify({
           action: 'update_patient',
+          token: 'sc_bday_token',
           id: 'p_novo',
           arquivado: 'Sim'
         })

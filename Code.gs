@@ -2120,7 +2120,8 @@ function doPost(e) {
 
   } catch (err) {
     result.success = false;
-    result.error = 'Exceção interna no script: ' + (err.message || String(err));
+    try { console.error('Erro interno: ' + (err && err.message ? err.message : err)); } catch (eLog) {}
+    result.error = 'Não foi possível concluir a operação agora. Tente novamente.';
   } finally {
     if (lockAcquired) {
       lock.releaseLock();

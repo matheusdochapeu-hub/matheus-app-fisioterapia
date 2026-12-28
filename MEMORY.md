@@ -91,3 +91,26 @@ A interface é composta por 4 abas com proporção uniforme de 25%, sem quebra d
   - **Assinatura Digital desenhada no dedo (`openSignaturePadModal`):** quadro `<canvas>` touch/mouse em Configurações e no Editor de PDF com 3 cores e recorte automático em PNG; persiste em `ft_signature_data_url`, hidrata config em array/objeto (`hydrateSignatureFromConfig`), sincroniza `AssinaturaDigital` via `save_config` e estampa automaticamente nos PDFs via `compilePdfEditorSessionToJsPdf()` (com toggle `✍️ Assinatura digital` no editor/pré-visualização).
   - **Importador Visual de Planilhas (`openPatientSpreadsheetImportModal`):** acessível em Pacientes e Configurações > Backup; aceita `.csv`, `.tsv`, `.txt`, `.xlsx` (parser nativo offline) e colagem direta do Excel/Google Sheets, com mapeamento automático de colunas, modelo `.csv`, detecção de duplicados por nome e envio em lote via `bulk_import`.
   - **Testes:** `test/fase2_features.test.js` (8 novos testes; total **180/180 passando**).
+
+## [2026-12-28 12:20] - Revisão e Correção Automática (/autofix)
+
+### 🔍 Problemas Identificados & Causa Raiz
+- **XSS armazenado em anexos**: upload aceitava image/* (incluindo SVG) e abria blob na mesma origem.
+- **XSS por IDs em handlers inline**: IDs de agenda/paciente/entrada sem escape de string JS.
+- **Erros internos** devolvidos ao cliente.
+
+### 🛠️ Correções Implementadas
+- Anexos: somente PDF/PNG/JPEG/WebP, validação de MIME + magic bytes no upload e antes de abrir/baixar; limite de 30 MB; aceitos restritos.
+- IDs: helper escapeJsAttr e uso nos handlers inline de agenda, paciente, anexos, evoluções e financeiro.
+- Erros internos agora são logados e o cliente recebe mensagem genérica.
+- Service worker atualizado para atend-v123; testes novos de segurança.
+
+### 🧪 Validação
+- node --test test/*.test.js: **190 testes, 0 falhas**.
+- Cobertura nova: anexos (PNG/PDF aceitos; SVG/HTML rejeitados) e IDs escapados.
+
+### 🧠 Regras & Decisões Aprendidas
+- Nunca abrir anexo na mesma origem sem whitelist de tipo e magic bytes; nunca aceitar image/* em documentos clínicos.
+- Escapar IDs em handlers inline com escapeJsAttr.
+- Não devolver err.toString() ao cliente.
+- Pendências: 2FA/TOTP e logging de segurança dedicado.

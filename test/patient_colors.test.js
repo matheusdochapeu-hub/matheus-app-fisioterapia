@@ -171,7 +171,7 @@ describe('Cores personalizadas por paciente em todas as abas e calendários', ()
     ctx.renderPatientsTab();
     assert.ok(elements.patientsContainer.innerHTML.includes('border-left:4px solid #9333EA'));
     assert.ok(elements.patientsContainer.innerHTML.includes('border-left:4px solid #2563EB'));
-    assert.ok(elements.patientsContainer.innerHTML.includes('Cor do paciente'));
+    assert.ok(elements.patientsContainer.innerHTML.includes('Paleta de cores'));
 
     // 2. Aba Agenda — Mensal, Semanal e Diário
     ctx.setAgendaViewMode('month');
@@ -203,16 +203,21 @@ describe('Cores personalizadas por paciente em todas as abas e calendários', ()
     assert.ok(elements.calGrid.innerHTML.includes('#9333EA'));
     assert.ok(elements.calDayDetails.innerHTML.includes('border-left:3.5px solid #9333EA'));
 
-    // 5. Modal de cor e ficha cadastral oferecem seletor de cores
+    // 5. Modal Paleta de cores e ficha cadastral oferecem 24 cores pré-definidas sem seletor RGB numérico
+    assert.equal(ctx.PATIENT_COLOR_PALETTE.length, 24);
     let modalHtml = '';
     ctx.openModal = (h) => { modalHtml = h; };
     ctx.openPatientColorModal('p1');
-    assert.ok(modalHtml.includes('Cor do Paciente'));
+    assert.ok(modalHtml.includes('Paleta de cores'));
+    assert.ok(modalHtml.includes('Cor selecionada: Roxo'));
     assert.ok(modalHtml.includes('pcolor-swatch'));
+    assert.ok(!modalHtml.includes('type="color"'), 'Não deve exibir seletor RGB numérico');
+    assert.ok(!modalHtml.includes('Cor ativa: #'), 'Não deve expor código hex ao usuário');
 
     ctx.openPatientForm('p1');
     assert.ok(modalHtml.includes('id="pFormCor"'));
-    assert.ok(modalHtml.includes('Cor de Destaque do Paciente'));
+    assert.ok(modalHtml.includes('Paleta de cores'));
+    assert.ok(!modalHtml.includes('type="color"'));
 
     // 6. Remover cor limpa o destaque
     await ctx.setPatientColor('p1', '', true);

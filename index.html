@@ -3,6 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests;">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script>
+(function(){
+  try {
+    if (window.top && window.self && window.top !== window.self) {
+      try { window.top.location = window.self.location.href; }
+      catch (e) { document.documentElement.style.display = 'none'; }
+    }
+  } catch (e) {}
+})();
+</script>
 <title>Atendimentos · Fisioterapia</title>
 <meta name="theme-color" content="#B5542E">
 <link rel="manifest" href="manifest.json">

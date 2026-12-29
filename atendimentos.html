@@ -3,8 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://script.google.com https://script.googleusercontent.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https:; object-src 'none'; base-uri 'self';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://script.google.com https://script.googleusercontent.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests;">
 <meta name="referrer" content="strict-origin-when-cross-origin">
+<script>
+/* Mitigação de clickjacking para hospedagens sem cabeçalhos customizados (ex.: GitHub Pages). */
+(function(){
+  try {
+    if (window.top && window.self && window.top !== window.self) {
+      try { window.top.location = window.self.location.href; }
+      catch (e) { document.documentElement.style.display = 'none'; }
+    }
+  } catch (e) {}
+})();
+</script>
 <title>Atendimentos · Fisioterapia Domiciliar & Prontuários</title>
 <meta name="description" content="Controle de atendimentos, prontuários, evoluções clínicas e finanças de fisioterapia domiciliar.">
 <meta name="theme-color" content="#B5542E">
@@ -17,7 +28,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js" integrity="sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3" crossorigin="anonymous"></script>
 <style>
   :root{
     /* Paleta terracota / outono */
@@ -3093,7 +3104,21 @@ function escapeJsAttr(s){
     .replace(/\n/g, '\\n');
 }
 var PATIENT_FILE_MAX_BYTES = 30 * 1024 * 1024;
+var PATIENT_PHOTO_MAX_BYTES = 15 * 1024 * 1024;
+var BACKUP_FILE_MAX_BYTES = 20 * 1024 * 1024;
 var SAFE_PATIENT_FILE_MIMES_ = ['application/pdf','image/png','image/jpeg','image/webp'];
+var SAFE_PATIENT_IMAGE_MIMES_ = ['image/png','image/jpeg','image/webp'];
+function isSafePatientImageDataUrl_(dataUrl){
+  var mime = normalizePatientMime_(patientFileMimeFromDataUrl_(dataUrl));
+  if(SAFE_PATIENT_IMAGE_MIMES_.indexOf(mime) === -1) return false;
+  return patientFileDataUrlSafe_(dataUrl);
+}
+function isSafeDisplayImageSrc_(src){
+  var s = String(src || '').trim();
+  if(!s) return false;
+  if(/^data:/i.test(s)) return isSafePatientImageDataUrl_(s);
+  return /^https:\/\//i.test(s);
+}
 function patientFileMimeFromDataUrl_(dataUrl){
   try {
     var m = String(dataUrl || '').match(/^data:([^;,]+);base64,/i);
@@ -3121,6 +3146,30 @@ function patientFileBytesSafe_(bytes, mime){
   if(mime === 'image/webp') return bytes.length >= 12 && bytes[0]===0x52 && bytes[1]===0x49 && bytes[2]===0x46 && bytes[3]===0x46 && bytes[8]===0x57 && bytes[9]===0x45 && bytes[10]===0x42 && bytes[11]===0x50;
   return false;
 }
+function decodeBase64BytesPrefix_(b64){
+  if(typeof atob === 'function'){
+    var bstr = atob(b64);
+    var out = [];
+    for(var i=0; i<bstr.length; i++) out.push(bstr.charCodeAt(i));
+    return out;
+  }
+  var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  var clean = String(b64 || '').replace(/[^A-Za-z0-9+/=]/g, '');
+  var bytes = [];
+  for(var idx=0; idx<clean.length; idx+=4){
+    var e1 = chars.indexOf(clean.charAt(idx));
+    var e2 = chars.indexOf(clean.charAt(idx+1));
+    var p3 = clean.charAt(idx+2);
+    var p4 = clean.charAt(idx+3);
+    var e3 = p3 === '=' ? 0 : chars.indexOf(p3);
+    var e4 = p4 === '=' ? 0 : chars.indexOf(p4);
+    if(e1 < 0 || e2 < 0 || e3 < 0 || e4 < 0) break;
+    bytes.push((e1 << 2) | (e2 >> 4));
+    if(p3 !== '=' && idx+2 < clean.length) bytes.push(((e2 & 15) << 4) | (e3 >> 2));
+    if(p4 !== '=' && idx+3 < clean.length) bytes.push(((e3 & 3) << 6) | e4);
+  }
+  return bytes;
+}
 function patientFileDataUrlSafe_(dataUrl){
   try {
     var s = String(dataUrl || '');
@@ -3130,10 +3179,9 @@ function patientFileDataUrlSafe_(dataUrl){
     if(!isSafePatientMime_(mime)) return false;
     var b64 = s.slice(comma + 1, comma + 1 + 1400);
     if(!b64) return false;
-    var bstr = atob(b64);
-    var bytes = [];
-    var limit = Math.min(bstr.length, mime === 'application/pdf' ? 1024 : 12);
-    for(var i=0; i<limit; i++) bytes.push(bstr.charCodeAt(i));
+    var decoded = decodeBase64BytesPrefix_(b64);
+    var limit = Math.min(decoded.length, mime === 'application/pdf' ? 1024 : 12);
+    var bytes = decoded.slice(0, limit);
     return patientFileBytesSafe_(bytes, mime);
   } catch(e){ return false; }
 }
@@ -4055,7 +4103,12 @@ async function setPatientColor(patientId, newColor, silent){
 /* Renderiza avatar com foto ou iniciais (com suporte à cor do paciente) */
 function renderPatientAvatar(p, fallbackName){
   var cor = (typeof getPatientColor === 'function') ? getPatientColor(p) : '';
-  if(p && p.foto){
+  var hasSafePhoto = !!(p && p.foto && (
+    typeof isSafeDisplayImageSrc_ === 'function'
+      ? isSafeDisplayImageSrc_(p.foto)
+      : /^(?:data:image\/(?:png|jpeg|jpg|webp);base64,|https:\/\/)/i.test(String(p.foto).trim())
+  ));
+  if(hasSafePhoto){
     var photoStyle = cor ? (' style="box-shadow:0 0 0 2.5px ' + cor + ';"') : '';
     return '<div class="avatar has-photo"'+photoStyle+'><img src="'+escapeHtml(p.foto)+'" class="avatar-img" alt="Foto"></div>';
   }
@@ -4068,8 +4121,17 @@ function renderPatientAvatar(p, fallbackName){
 
 /* Comprime e recorta foto para miniatura quadrada (160x160) */
 function compressPatientPhoto(file, callback){
+  if(!file || (typeof file.size === 'number' && file.size > PATIENT_PHOTO_MAX_BYTES)){
+    if(typeof showToast === 'function') showToast('Foto muito grande. O limite é 15 MB.', 'err');
+    return;
+  }
   var reader = new FileReader();
   reader.onload = function(e){
+    var rawUrl = e && e.target ? e.target.result : '';
+    if(!isSafePatientImageDataUrl_(rawUrl)){
+      if(typeof showToast === 'function') showToast('Formato de imagem inválido. Use PNG, JPEG ou WebP.', 'err');
+      return;
+    }
     var img = new Image();
     img.onload = function(){
       var max = 160;
@@ -4086,7 +4148,7 @@ function compressPatientPhoto(file, callback){
       var dataUrl = canvas.toDataURL('image/jpeg', 0.8);
       callback(dataUrl);
     };
-    img.src = e.target.result;
+    img.src = rawUrl;
   };
   reader.readAsDataURL(file);
 }
@@ -4419,18 +4481,34 @@ async function postAction(payload){
   return data;
 }
 
+async function fetchSheetAllData_(){
+  var url = scriptUrl();
+  var tok = getAccessToken();
+  var res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    cache: 'no-store',
+    body: JSON.stringify({ action: 'get_data', token: tok })
+  });
+  if(!res.ok) throw new Error('HTTP ' + res.status);
+  var data = await res.json();
+  // Fallback apenas para implantações antigas do Code.gs sem action === 'get_data'
+  if(data && data.handled === false){
+    var sep = url.indexOf('?') > -1 ? '&' : '?';
+    var fetchUrl = url + sep + '_t=' + Date.now() + (tok ? ('&token=' + encodeURIComponent(tok)) : '');
+    var getRes = await fetch(fetchUrl, { method: 'GET', cache: 'no-store' });
+    if(!getRes.ok) throw new Error('HTTP ' + getRes.status);
+    data = await getRes.json();
+  }
+  return data;
+}
+
 async function loadData(opts){
   var silent = Boolean(opts && opts.silent);
   if(!silent) document.getElementById('loadingState').classList.remove('hidden');
   clearError();
   try{
-    var fetchUrl = scriptUrl();
-    var sep = fetchUrl.indexOf('?') > -1 ? '&' : '?';
-    var tok = getAccessToken();
-    fetchUrl += sep + '_t=' + Date.now() + (tok ? ('&token=' + encodeURIComponent(tok)) : '');
-    var res = await fetch(fetchUrl, { method: 'GET', cache: 'no-store' });
-    if(!res.ok) throw new Error('HTTP ' + res.status);
-    var data = await res.json();
+    var data = await fetchSheetAllData_();
     if(data && (data.authRequired || data.success === false)){
       throw new Error(data.error || 'Acesso bloqueado: configure sua Chave de Acesso Privada nas Configurações.');
     }
@@ -5155,7 +5233,7 @@ function renderSinglePatientCardHtml(p){
   var isOpen = patientCascadeOpenId === p.id;
   var isArchived = p.arquivado === 'Sim';
   var telDigits = onlyDigits(p.telefone);
-  var waLink = telDigits ? '<button type="button" class="wa-chip" style="border:none;cursor:pointer;font-family:inherit;" onclick="event.stopPropagation(); openWhatsAppTemplateModal({ patientId: \''+p.id+'\' })" title="Enviar mensagem rápida no WhatsApp">WhatsApp &#128172;</button>' : '';
+  var waLink = telDigits ? '<button type="button" class="wa-chip" style="border:none;cursor:pointer;font-family:inherit;" onclick="event.stopPropagation(); openWhatsAppTemplateModal({ patientId: \''+escapeJsAttr(p.id)+'\' })" title="Enviar mensagem rápida no WhatsApp">WhatsApp &#128172;</button>' : '';
 
   var todayIso = isoDate(new Date());
   var curDisplayVal = getPatientValorForDate(p, todayIso, todayIso);
@@ -5172,8 +5250,8 @@ function renderSinglePatientCardHtml(p){
 
   var quickArchivedBar = isArchived
     ? '<div class="archived-quick-actions">' +
-        '<button type="button" class="btn-unarchive" onclick="event.stopPropagation(); toggleArchivePatient(\''+p.id+'\')">&#128260; Desarquivar</button>' +
-        '<button type="button" class="btn-del-perm" onclick="event.stopPropagation(); deletePatient(\''+p.id+'\')">&#128465;&#65039; Excluir Definitivamente</button>' +
+        '<button type="button" class="btn-unarchive" onclick="event.stopPropagation(); toggleArchivePatient(\''+escapeJsAttr(p.id)+'\')">&#128260; Desarquivar</button>' +
+        '<button type="button" class="btn-del-perm" onclick="event.stopPropagation(); deletePatient(\''+escapeJsAttr(p.id)+'\')">&#128465;&#65039; Excluir Definitivamente</button>' +
       '</div>'
     : '';
 
@@ -5184,7 +5262,7 @@ function renderSinglePatientCardHtml(p){
     : '';
 
   return '<div class="patient-card '+(isArchived ? 'archived' : '')+'" id="pcard_'+p.id+'"'+cardColorStyle+'>' +
-    '<div class="p-card-main" onclick="togglePatientCascade(\''+p.id+'\')">' +
+    '<div class="p-card-main" onclick="togglePatientCascade(\''+escapeJsAttr(p.id)+'\')">' +
       renderPatientAvatar(p) +
       '<div class="p-meta">' +
         '<div class="p-name-row">' +
@@ -5201,18 +5279,18 @@ function renderSinglePatientCardHtml(p){
     quickArchivedBar +
     '<div class="p-cascade '+(isOpen?'':'hidden')+'" id="pcascade_'+p.id+'">' +
       '<div class="pill-action-stack" style="gap:8px;">' +
-        '<button class="btn-pill primary-green" onclick="openNewEntry(\''+p.id+'\')"><span>&#128205;</span> Check-in</button>' +
-        '<button class="btn-pill primary-terracotta" onclick="openScheduleModal(\''+p.id+'\')"><span>&#128197;</span> Agendar</button>' +
-        '<button class="btn-pill primary-accent" onclick="openNewEvolution(\''+p.id+'\')"><span>&#129658;</span> Evolução</button>' +
-        '<button class="btn-pill outline" onclick="openPatientEvolutions(\''+p.id+'\')"><span>&#128203;</span> Evoluções</button>' +
-        '<button class="btn-pill outline" onclick="openVitalSignsHistoryModal(\''+p.id+'\')"><span>&#128200;</span> Histórico de sinais vitais</button>' +
-        '<button class="btn-pill outline" onclick="openPatientColorModal(\''+p.id+'\')"><span>&#127912;</span> Paleta de cores' + colorSwatchMini + '</button>' +
-        '<button class="btn-pill outline" onclick="openPatientForm(\''+p.id+'\')"><span>&#128100;</span> Dados cadastrais</button>' +
-        '<button class="btn-pill outline" onclick="openPatientFilesModal(\''+p.id+'\', \'exame\')"><span>&#128221;</span> Exames</button>' +
-        '<button class="btn-pill outline" onclick="openPatientFilesModal(\''+p.id+'\', \'documento\')"><span>&#128193;</span> Documentos</button>' +
-        '<button class="btn-pill outline-highlight" onclick="openPatientFinancial(\''+p.id+'\')"><span>&#128176;</span> Financeiro paciente</button>' +
-        '<button class="btn-pill outline" onclick="toggleArchivePatient(\''+p.id+'\')"><span>'+(isArchived ? '&#128260;' : '&#128194;')+'</span> '+(isArchived ? 'Reativar paciente' : 'Finalizar')+'</button>' +
-        (isArchived ? '<button class="btn-pill danger-solid" onclick="deletePatient(\''+p.id+'\')"><span>&#128465;&#65039;</span> Excluir paciente</button>' : '') +
+        '<button class="btn-pill primary-green" onclick="openNewEntry(\''+escapeJsAttr(p.id)+'\')"><span>&#128205;</span> Check-in</button>' +
+        '<button class="btn-pill primary-terracotta" onclick="openScheduleModal(\''+escapeJsAttr(p.id)+'\')"><span>&#128197;</span> Agendar</button>' +
+        '<button class="btn-pill primary-accent" onclick="openNewEvolution(\''+escapeJsAttr(p.id)+'\')"><span>&#129658;</span> Evolução</button>' +
+        '<button class="btn-pill outline" onclick="openPatientEvolutions(\''+escapeJsAttr(p.id)+'\')"><span>&#128203;</span> Evoluções</button>' +
+        '<button class="btn-pill outline" onclick="openVitalSignsHistoryModal(\''+escapeJsAttr(p.id)+'\')"><span>&#128200;</span> Histórico de sinais vitais</button>' +
+        '<button class="btn-pill outline" onclick="openPatientColorModal(\''+escapeJsAttr(p.id)+'\')"><span>&#127912;</span> Paleta de cores' + colorSwatchMini + '</button>' +
+        '<button class="btn-pill outline" onclick="openPatientForm(\''+escapeJsAttr(p.id)+'\')"><span>&#128100;</span> Dados cadastrais</button>' +
+        '<button class="btn-pill outline" onclick="openPatientFilesModal(\''+escapeJsAttr(p.id)+'\', \'exame\')"><span>&#128221;</span> Exames</button>' +
+        '<button class="btn-pill outline" onclick="openPatientFilesModal(\''+escapeJsAttr(p.id)+'\', \'documento\')"><span>&#128193;</span> Documentos</button>' +
+        '<button class="btn-pill outline-highlight" onclick="openPatientFinancial(\''+escapeJsAttr(p.id)+'\')"><span>&#128176;</span> Financeiro paciente</button>' +
+        '<button class="btn-pill outline" onclick="toggleArchivePatient(\''+escapeJsAttr(p.id)+'\')"><span>'+(isArchived ? '&#128260;' : '&#128194;')+'</span> '+(isArchived ? 'Reativar paciente' : 'Finalizar')+'</button>' +
+        (isArchived ? '<button class="btn-pill danger-solid" onclick="deletePatient(\''+escapeJsAttr(p.id)+'\')"><span>&#128465;&#65039;</span> Excluir paciente</button>' : '') +
       '</div>' +
     '</div>' +
   '</div>';
@@ -5348,7 +5426,7 @@ function openPatientForm(patientId){
         ? ('border-color:' + currentCor + ';box-shadow:0 0 0 2.5px ' + currentCor + ';')
         : ('background:' + hexToRgba(currentCor, 0.16) + ';color:' + currentCor + ';border-color:' + currentCor + ';'))
     : '';
-  var photoPreviewHtml = currentPhoto
+  var photoPreviewHtml = (currentPhoto && isSafeDisplayImageSrc_(currentPhoto))
     ? '<img src="' + escapeHtml(currentPhoto) + '" class="avatar-img" id="pFormPhotoImg" alt="Foto">'
     : '<span id="pFormPhotoInitials" style="font-size:18px;">' + initials(getPatientDisplayName(p, '?')) + '</span>';
 
@@ -5447,7 +5525,7 @@ function openPatientForm(patientId){
           ((p && normalizeIsoDateStr(p.reajusteData) && parseValor(p.reajusteValor) > 0 && normalizeIsoDateStr(p.reajusteData) > isoDate(new Date()))
             ? '<div style="margin-top:6px;padding:6px 8px;background:var(--accent-soft);border:1px solid var(--accent-line);border-radius:var(--radius-xs);font-size:11px;color:var(--accent-ink);display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
                 '<span>&#128197; Reajuste agendado: <b>'+formatMoney(parseValor(p.reajusteValor))+'</b> a partir de <b>'+formatDateBR(normalizeIsoDateStr(p.reajusteData))+'</b></span>' +
-                '<button type="button" class="adj-sched-cancel" onclick="cancelScheduledPriceAdjust(\''+escapeHtml(p.id)+'\', true)" title="Cancelar reajuste agendado">Cancelar</button>' +
+                '<button type="button" class="adj-sched-cancel" onclick="cancelScheduledPriceAdjust(\''+escapeJsAttr(p.id)+'\', true)" title="Cancelar reajuste agendado">Cancelar</button>' +
               '</div>'
             : '') +
         '</div>' +
@@ -5522,8 +5600,8 @@ function openPatientForm(patientId){
       '<textarea id="pFormObjetivos" placeholder="Metas de curto e longo prazo (ex: ganho de amplitude, treino de marcha, prevenção de quedas)...">'+escapeHtml(p?p.objetivos:'')+'</textarea>' +
 
       '<div class="btn-row" style="flex-wrap:wrap;">' +
-        (isEdit && p.arquivado === 'Sim' ? '<button class="btn danger small" onclick="deletePatient(\''+p.id+'\')">Excluir Definitivamente</button>' : '') +
-        (isEdit ? '<div style="display:flex;gap:8px;width:100%;flex-wrap:wrap;"><button class="btn ghost small" style="flex:1;min-width:155px;" type="button" onclick="exportPatientFichaPDF(\''+p.id+'\')" title="Exportar Ficha Cadastral e Prontuário CREFITO-3 em PDF">📄 Exportar Ficha (PDF)</button><button class="btn ghost small" style="flex:1;min-width:165px;" type="button" onclick="runWithPdfPreviewEditor(function(){exportPatientFichaPDF(\''+p.id+'\');})" title="Pré-visualizar e editar Ficha antes de gerar o PDF">👁️ Pré-visualizar e editar</button></div>' : '') +
+        (isEdit && p.arquivado === 'Sim' ? '<button class="btn danger small" onclick="deletePatient(\''+escapeJsAttr(p.id)+'\')">Excluir Definitivamente</button>' : '') +
+        (isEdit ? '<div style="display:flex;gap:8px;width:100%;flex-wrap:wrap;"><button class="btn ghost small" style="flex:1;min-width:155px;" type="button" onclick="exportPatientFichaPDF(\''+escapeJsAttr(p.id)+'\')" title="Exportar Ficha Cadastral e Prontuário CREFITO-3 em PDF">📄 Exportar Ficha (PDF)</button><button class="btn ghost small" style="flex:1;min-width:165px;" type="button" onclick="runWithPdfPreviewEditor(function(){exportPatientFichaPDF(\''+escapeJsAttr(p.id)+'\');})" title="Pré-visualizar e editar Ficha antes de gerar o PDF">👁️ Pré-visualizar e editar</button></div>' : '') +
         '<button class="btn ghost" style="flex:1;" onclick="closeModal()">Cancelar</button>' +
         '<button class="btn primary" id="savePatientFormBtn" style="flex:2;" onclick="submitPatientForm(\''+(p?p.id:'')+'\')">Salvar Paciente</button>' +
       '</div>' +
@@ -5617,8 +5695,16 @@ function exportPatientFichaPDF(patientId){
 function handlePatientPhotoSelect(event){
   var file = event.target.files && event.target.files[0];
   if(!file) return;
+  if(typeof file.size === 'number' && file.size > PATIENT_PHOTO_MAX_BYTES){
+    showToast('Foto muito grande. O limite é 15 MB.', 'err');
+    return;
+  }
   showToast('Processando foto...', 'ok');
   compressPatientPhoto(file, function(dataUrl){
+    if(!isSafePatientImageDataUrl_(dataUrl)){
+      showToast('Foto rejeitada por segurança.', 'err');
+      return;
+    }
     var hiddenInput = document.getElementById('pFormPhotoData');
     var preview = document.getElementById('pFormPhotoPreview');
     var removeBtn = document.getElementById('pFormPhotoRemoveBtn');
@@ -6043,21 +6129,34 @@ async function openPatientFile(fileId){
   try{
     var f = await dbGetFileById(fileId);
     if(!f || !f.dataUrl){ alert('Arquivo não encontrado.'); return; }
-    var arr = f.dataUrl.split(',');
-    var mime = arr[0].match(/:(.*?);/)[1];
     if(!patientFileDataUrlSafe_(f.dataUrl)){
+      alert('Tipo de arquivo não permitido por segurança.');
+      return;
+    }
+    var arr = String(f.dataUrl).split(',');
+    var mime = normalizePatientMime_(patientFileMimeFromDataUrl_(f.dataUrl));
+    if(arr.length < 2 || !isSafePatientMime_(mime)){
       alert('Tipo de arquivo não permitido por segurança.');
       return;
     }
     var bstr = atob(arr[1]);
     var n = bstr.length;
+    if(n > PATIENT_FILE_MAX_BYTES){
+      alert('Arquivo excede o limite de tamanho permitido.');
+      return;
+    }
     var u8arr = new Uint8Array(n);
     while(n--){
       u8arr[n] = bstr.charCodeAt(n);
     }
+    if(!patientFileBytesSafe_(u8arr, mime)){
+      alert('Conteúdo do arquivo não corresponde ao tipo informado.');
+      return;
+    }
     var blob = new Blob([u8arr], {type: mime});
     var blobUrl = URL.createObjectURL(blob);
-    window.open(blobUrl, '_blank');
+    window.open(blobUrl, '_blank', 'noopener,noreferrer');
+    setTimeout(function(){ try{ URL.revokeObjectURL(blobUrl); }catch(e){} }, 60000);
   }catch(err){
     alert('Erro ao abrir arquivo: ' + err.message);
   }
@@ -6067,18 +6166,29 @@ async function downloadPatientFile(fileId){
   try{
     var f = await dbGetFileById(fileId);
     if(!f || !f.dataUrl){ alert('Arquivo não encontrado.'); return; }
-
-    var arr = f.dataUrl.split(',');
-    var mime = arr[0].match(/:(.*?);/)[1];
     if(!patientFileDataUrlSafe_(f.dataUrl)){
+      alert('Tipo de arquivo não permitido por segurança.');
+      return;
+    }
+    var arr = String(f.dataUrl).split(',');
+    var mime = normalizePatientMime_(patientFileMimeFromDataUrl_(f.dataUrl));
+    if(arr.length < 2 || !isSafePatientMime_(mime)){
       alert('Tipo de arquivo não permitido por segurança.');
       return;
     }
     var bstr = atob(arr[1]);
     var n = bstr.length;
+    if(n > PATIENT_FILE_MAX_BYTES){
+      alert('Arquivo excede o limite de tamanho permitido.');
+      return;
+    }
     var u8arr = new Uint8Array(n);
     while(n--){
       u8arr[n] = bstr.charCodeAt(n);
+    }
+    if(!patientFileBytesSafe_(u8arr, mime)){
+      alert('Conteúdo do arquivo não corresponde ao tipo informado.');
+      return;
     }
     var blob = new Blob([u8arr], {type: mime});
     var blobUrl = URL.createObjectURL(blob);
@@ -6151,10 +6261,10 @@ function openPatientFinancial(patientId, keepFilters){
 
       '<!-- Seletor de Tipo de Período -->' +
       '<div class="period-tabs">' +
-        '<button class="period-tab '+(pFinPeriodMode==='all'?'active':'')+'" id="pftab_all" onclick="setPatientFinMode(\''+p.id+'\', \'all\')">Tudo</button>' +
-        '<button class="period-tab '+(pFinPeriodMode==='month'?'active':'')+'" id="pftab_month" onclick="setPatientFinMode(\''+p.id+'\', \'month\')">Por Mês</button>' +
-        '<button class="period-tab '+(pFinPeriodMode==='year'?'active':'')+'" id="pftab_year" onclick="setPatientFinMode(\''+p.id+'\', \'year\')">Por Ano</button>' +
-        '<button class="period-tab '+(pFinPeriodMode==='multi'?'active':'')+'" id="pftab_multi" onclick="setPatientFinMode(\''+p.id+'\', \'multi\')">Vários Meses</button>' +
+        '<button class="period-tab '+(pFinPeriodMode==='all'?'active':'')+'" id="pftab_all" onclick="setPatientFinMode(\''+escapeJsAttr(p.id)+'\', \'all\')">Tudo</button>' +
+        '<button class="period-tab '+(pFinPeriodMode==='month'?'active':'')+'" id="pftab_month" onclick="setPatientFinMode(\''+escapeJsAttr(p.id)+'\', \'month\')">Por Mês</button>' +
+        '<button class="period-tab '+(pFinPeriodMode==='year'?'active':'')+'" id="pftab_year" onclick="setPatientFinMode(\''+escapeJsAttr(p.id)+'\', \'year\')">Por Ano</button>' +
+        '<button class="period-tab '+(pFinPeriodMode==='multi'?'active':'')+'" id="pftab_multi" onclick="setPatientFinMode(\''+escapeJsAttr(p.id)+'\', \'multi\')">Vários Meses</button>' +
       '</div>' +
 
       '<div id="pFinFilterControls" style="margin-bottom:12px;"></div>' +
@@ -6173,8 +6283,8 @@ function openPatientFinancial(patientId, keepFilters){
       '<div id="pFinSessionsList" style="max-height:240px;overflow-y:auto;border:1px solid var(--line);border-radius:var(--radius-sm);padding:8px;background:var(--surface);"></div>' +
 
       '<div class="btn-row" style="flex-wrap:wrap;">' +
-        '<button class="btn accent" style="flex:1;min-width:165px;" onclick="generatePatientStatementPDF(\''+p.id+'\')">&#128196; Gerar Extrato (PDF)</button>' +
-        '<button class="btn ghost" style="flex:1;min-width:175px;" onclick="runWithPdfPreviewEditor(function(){generatePatientStatementPDF(\''+p.id+'\');})">&#128065;&#65039; Pré-visualizar e editar</button>' +
+        '<button class="btn accent" style="flex:1;min-width:165px;" onclick="generatePatientStatementPDF(\''+escapeJsAttr(p.id)+'\')">&#128196; Gerar Extrato (PDF)</button>' +
+        '<button class="btn ghost" style="flex:1;min-width:175px;" onclick="runWithPdfPreviewEditor(function(){generatePatientStatementPDF(\''+escapeJsAttr(p.id)+'\');})">&#128065;&#65039; Pré-visualizar e editar</button>' +
         '<button class="btn ghost" onclick="closeModal()">Fechar</button>' +
       '</div>' +
     '</div>' +
@@ -6267,7 +6377,7 @@ function renderPatientFinancialDetails(patientId){
         return '<option value="'+y+'" '+(y===pFinSelectedYear?'selected':'')+'>'+y+'</option>';
       }).join('');
       ctrl.innerHTML = '<label class="filter-label">Ano de referência</label>' +
-        '<select onchange="pFinSelectedYear=parseInt(this.value,10); renderPatientFinancialDetails(\''+p.id+'\');">'+yOpts+'</select>';
+        '<select onchange="pFinSelectedYear=parseInt(this.value,10); renderPatientFinancialDetails(\''+escapeJsAttr(p.id)+'\');">'+yOpts+'</select>';
     } else if(pFinPeriodMode === 'month'){
       var yOpts = yearsList.map(function(y){
         return '<option value="'+y+'" '+(y===pFinSelectedYear?'selected':'')+'>'+y+'</option>';
@@ -6278,8 +6388,8 @@ function renderPatientFinancialDetails(patientId){
       }).join('');
 
       ctrl.innerHTML = '<div class="filter-grid-2">' +
-        '<div><label class="filter-label">Ano</label><select onchange="pFinSelectedYear=parseInt(this.value,10); renderPatientFinancialDetails(\''+p.id+'\');">'+yOpts+'</select></div>' +
-        '<div><label class="filter-label">Mês</label><select onchange="pFinSelectedMonth=parseInt(this.value,10); renderPatientFinancialDetails(\''+p.id+'\');">'+mOpts+'</select></div>' +
+        '<div><label class="filter-label">Ano</label><select onchange="pFinSelectedYear=parseInt(this.value,10); renderPatientFinancialDetails(\''+escapeJsAttr(p.id)+'\');">'+yOpts+'</select></div>' +
+        '<div><label class="filter-label">Mês</label><select onchange="pFinSelectedMonth=parseInt(this.value,10); renderPatientFinancialDetails(\''+escapeJsAttr(p.id)+'\');">'+mOpts+'</select></div>' +
       '</div>';
     } else if(pFinPeriodMode === 'multi'){
       var chkBoxes = monthsKeys.map(function(ym){
@@ -6287,7 +6397,7 @@ function renderPatientFinancialDetails(patientId){
         var y = parseInt(parts[0], 10), m = parseInt(parts[1], 10) - 1;
         var checked = pFinMultiMonths[ym] ? 'checked' : '';
         return '<label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;background:var(--surface);padding:4px 8px;border-radius:var(--radius-xs);border:1px solid var(--line);cursor:pointer;">' +
-          '<input type="checkbox" '+checked+' onchange="pFinMultiMonths[\''+ym+'\']=this.checked; renderPatientFinancialDetails(\''+p.id+'\');"> ' +
+          '<input type="checkbox" '+checked+' onchange="pFinMultiMonths[\''+escapeJsAttr(ym)+'\']=this.checked; renderPatientFinancialDetails(\''+escapeJsAttr(p.id)+'\');"> ' +
           monthLabelCap(new Date(y, m, 1)) +
         '</label>';
       }).join(' ');
@@ -6383,7 +6493,7 @@ function renderPatientFinancialDetails(patientId){
           '</div>' +
           '<div class="vl" style="margin-right:6px;color:var(--accent-ink);">'+(hidden ? 'R$ •••' : formatMoney(vEff))+'</div>' +
           '<div class="rep-entry-actions">' +
-            '<button class="rep-entry-btn" style="background:var(--success-soft);color:var(--success-ink);border-color:var(--success);" onclick="completeScheduleCheckin(\''+sc.id+'\'); renderPatientFinancialDetails(\''+escapeJsAttr(patientId)+'\');" title="Confirmar que foi realizado">&#10003; Check-in</button>' +
+            '<button class="rep-entry-btn" style="background:var(--success-soft);color:var(--success-ink);border-color:var(--success);" onclick="completeScheduleCheckin(\''+escapeJsAttr(sc.id)+'\'); renderPatientFinancialDetails(\''+escapeJsAttr(patientId)+'\');" title="Confirmar que foi realizado">&#10003; Check-in</button>' +
           '</div>' +
         '</div>';
       }).join('');
@@ -6589,7 +6699,7 @@ function renderEvolutionsTab(){
           (ev.pa ? '<span class="badge-vital pa">PA: '+escapeHtml(ev.pa)+'</span>' : '') +
           (ev.fc ? '<span class="badge-vital fc">FC: '+escapeHtml(ev.fc)+'</span>' : '') +
           (ev.spo2 ? '<span class="badge-vital spo2" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;padding:2px 6px;border-radius:4px;font-weight:700;font-size:11px;">SPO2: '+escapeHtml(ev.spo2)+(String(ev.spo2).indexOf('%')>-1?'':'%')+'</span>' : '') +
-          (evPatRef ? '<button type="button" class="btn-vital-chart" onclick="openVitalSignsHistoryModal(\''+safePatRef+'\', \''+escapeHtml(escapeJsAttr(ev.id))+'\')" title="Ver gráfico do histórico de sinais vitais">&#128200; Histórico</button>' : '') +
+          (evPatRef ? '<button type="button" class="btn-vital-chart" onclick="openVitalSignsHistoryModal(\''+safePatRef+'\', \''+escapeJsAttr(escapeJsAttr(ev.id))+'\')" title="Ver gráfico do histórico de sinais vitais">&#128200; Histórico</button>' : '') +
         '</div>' +
       '</div>' +
       (ev.estadoClinico ? '<div class="evo-section-block"><div class="evo-section-title">Estado Clínico Geral</div><div class="evo-section-text">'+escapeHtml(ev.estadoClinico)+'</div></div>' : '') +
@@ -7379,8 +7489,8 @@ function renderVitalSignsHistoryModalContent(){
   '</div>';
 
   var footerHtml = '<div class="btn-row" style="margin-top:12px;">' +
-    (p ? '<button type="button" class="btn primary small" style="flex:1;" onclick="openNewEvolution(\'' + escapeHtml(p.id) + '\')">+ Nova Evolução</button>' : '') +
-    (st.returnToEvolutions && p ? '<button type="button" class="btn ghost small" onclick="openPatientEvolutions(\'' + escapeHtml(p.id) + '\')">← Evoluções</button>' : '') +
+    (p ? '<button type="button" class="btn primary small" style="flex:1;" onclick="openNewEvolution(\'' + escapeJsAttr(p.id)+ '\')">+ Nova Evolução</button>' : '') +
+    (st.returnToEvolutions && p ? '<button type="button" class="btn ghost small" onclick="openPatientEvolutions(\'' + escapeJsAttr(p.id)+ '\')">← Evoluções</button>' : '') +
     '<button type="button" class="btn ghost small" onclick="closeModal()">Fechar</button>' +
   '</div>';
 
@@ -7430,7 +7540,7 @@ function renderVitalSignsHistoryModalContent(){
   var controlsHtml = '<div class="vitals-controls-row">' +
     '<div class="vitals-range-group">' +
       rangeOpts.map(function(r){
-        return '<button type="button" class="vitals-range-btn' + (st.range === r.k ? ' active' : '') + '" onclick="setVitalHistoryRange(\'' + r.k + '\')">' + r.lbl + '</button>';
+        return '<button type="button" class="vitals-range-btn' + (st.range === r.k ? ' active' : '') + '" onclick="setVitalHistoryRange(\'' + escapeJsAttr(r.k)+ '\')">' + r.lbl + '</button>';
       }).join('') +
     '</div>' +
     '<span style="font-size:10.5px;color:var(--ink-soft);">Toque no gráfico para inspecionar</span>' +
@@ -8371,7 +8481,7 @@ function renderList(){
               '</div>' +
               '<div class="right">' +
                 '<div class="value" style="color:var(--accent-ink);">'+(hidden ? 'R$ •••' : formatMoney(vEff))+'</div>' +
-                '<button class="btn small primary" style="width:auto;padding:4px 10px;font-size:11px;margin-top:4px;background:var(--success);" onclick="completeScheduleCheckin(\''+sc.id+'\')">&#10003; Check-in</button>' +
+                '<button class="btn small primary" style="width:auto;padding:4px 10px;font-size:11px;margin-top:4px;background:var(--success);" onclick="completeScheduleCheckin(\''+escapeJsAttr(sc.id)+'\')">&#10003; Check-in</button>' +
               '</div>' +
             '</div>' +
           '</div>' +
@@ -8555,7 +8665,7 @@ function openPriceAdjustModal(){
     var rDate = normalizeIsoDateStr(p.reajusteData);
     var rVal = parseValor(p.reajusteValor);
     var schedBadge = (rDate && rVal > 0 && rDate > today)
-      ? '<div class="adj-sched-pill">&#128197; '+formatMoney(rVal)+' em '+formatDateBR(rDate)+' <button type="button" class="adj-sched-cancel" title="Cancelar reajuste agendado" onclick="cancelScheduledPriceAdjust(\''+escapeHtml(p.id)+'\')">&times;</button></div>'
+      ? '<div class="adj-sched-pill">&#128197; '+formatMoney(rVal)+' em '+formatDateBR(rDate)+' <button type="button" class="adj-sched-cancel" title="Cancelar reajuste agendado" onclick="cancelScheduledPriceAdjust(\''+escapeJsAttr(p.id)+'\')">&times;</button></div>'
       : '';
     return '<tr data-pid="'+escapeHtml(p.id)+'" data-val="'+val+'">' +
       '<td class="adj-check-cell"><input type="checkbox" class="adj-check" checked onchange="updateAdjSelectionLabel()"></td>' +
@@ -8563,7 +8673,7 @@ function openPriceAdjustModal(){
       '<td class="adj-old-cell"'+(val > 0 ? '' : ' style="text-decoration:none;"')+'>'+(val > 0 ? formatMoney(val) : 'sem valor')+'</td>' +
       '<td class="adj-exact">&mdash;</td>' +
       '<td><input class="adj-input adj-new-input" type="number" step="0.01" min="0" inputmode="decimal" oninput="markAdjEdited(this)" '+(val > 0 ? '' : 'disabled')+'></td>' +
-      '<td><button class="adj-row-btn" onclick="applyPriceAdjustToPatient(\''+escapeHtml(p.id)+'\')"'+(val > 0 ? '' : ' disabled')+'>Aplicar</button></td>' +
+      '<td><button class="adj-row-btn" onclick="applyPriceAdjustToPatient(\''+escapeJsAttr(p.id)+'\')"'+(val > 0 ? '' : ' disabled')+'>Aplicar</button></td>' +
     '</tr>';
   }).join('');
 
@@ -8811,7 +8921,7 @@ async function applyPriceAdjustToPatient(pid, silentToast){
   if(res && res.mode === 'scheduled'){
     if(rowBtn){ rowBtn.disabled = true; rowBtn.textContent = 'Agendado'; }
     if(slot){
-      slot.innerHTML = '<div class="adj-sched-pill">&#128197; '+formatMoney(val)+' em '+formatDateBR(effDate)+' <button type="button" class="adj-sched-cancel" title="Cancelar reajuste agendado" onclick="cancelScheduledPriceAdjust(\''+escapeHtml(p.id)+'\')">&times;</button></div>';
+      slot.innerHTML = '<div class="adj-sched-pill">&#128197; '+formatMoney(val)+' em '+formatDateBR(effDate)+' <button type="button" class="adj-sched-cancel" title="Cancelar reajuste agendado" onclick="cancelScheduledPriceAdjust(\''+escapeJsAttr(p.id)+'\')">&times;</button></div>';
     }
     if(!silentToast){
       showToast('Reajuste de ' + getPatientDisplayName(p) + ' agendado para ' + formatMoney(val) + ' a partir de ' + formatDateBR(effDate) + '.', 'ok');
@@ -9333,7 +9443,7 @@ function openPendingReceivablesModal(){
     }).map(function(e){
       var rotulo = formatDayMonth(e.data) + (e.hora ? ' ' + String(e.hora).slice(0, 5) : '') + ' · ' + money(e.valor);
       return '<button class="rep-entry-btn" style="font-size:11px;" title="Registrar pagamento deste lançamento" ' +
-        'onclick="openPaymentModal(\'' + escapeHtml(escapeJsAttr(e.id)) + '\')">' + rotulo + '</button>';
+        'onclick="openPaymentModal(\'' + escapeJsAttr(escapeJsAttr(e.id))+ '\')">' + rotulo + '</button>';
     }).join('');
 
     return '<div style="border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin-bottom:8px;">' +
@@ -10081,7 +10191,7 @@ function openPaymentModal(id, returnToContext){
     batchShortcutsHtml = '<div class="pay-modal-batch-box">' +
       '<div class="pay-modal-batch-title">⚡ Registrar em bloco (várias sessões ou pacientes)</div>' +
       (samePatList.length > 1
-        ? '<button type="button" class="btn-pill outline-highlight" style="height:35px;min-height:35px;font-size:12px;" data-patient-key="' + escapeHtml(patKey) + '"' + retAttr + ' onclick="openBatchPaymentModal({ scope:\'' + samePatScope + '\', preselectPatientKey:this.dataset.patientKey, returnToContext:this.dataset.returnContext || \'\' })">✓ Selecionar todas de ' + escapeHtml(patName) + ' (' + samePatList.length + ' · ' + money(samePatTotal) + ')</button>'
+        ? '<button type="button" class="btn-pill outline-highlight" style="height:35px;min-height:35px;font-size:12px;" data-patient-key="' + escapeHtml(patKey) + '"' + retAttr + ' onclick="openBatchPaymentModal({ scope:\'' + escapeJsAttr(samePatScope)+ '\', preselectPatientKey:this.dataset.patientKey, returnToContext:this.dataset.returnContext || \'\' })">✓ Selecionar todas de ' + escapeHtml(patName) + ' (' + samePatList.length + ' · ' + money(samePatTotal) + ')</button>'
         : '') +
       '<button type="button" class="btn-pill outline" style="height:35px;min-height:35px;font-size:12px;" data-entry-id="' + escapeHtml(escapeJsAttr(e.id)) + '"' + retAttr + ' onclick="openBatchPaymentModal({ scope:\'' + (monthPending.length > 0 ? 'month' : 'all') + '\', preselectEntryId:this.dataset.entryId, returnToContext:this.dataset.returnContext || \'\' })">👥 Selecionar mais sessões / pacientes</button>' +
     '</div>';
@@ -10890,7 +11000,7 @@ function renderReportBody(){
       });
 
       var newBtnHtml = pData.patientId
-        ? '<button class="rep-entry-btn" onclick="openNewEntry(\''+escapeHtml(pData.patientId)+'\', \'reports\')">+ Lançar sessão</button>'
+        ? '<button class="rep-entry-btn" onclick="openNewEntry(\''+escapeJsAttr(pData.patientId)+'\', \'reports\')">+ Lançar sessão</button>'
         : '';
 
       top += '<div class="rep-patient-drawer">' +
@@ -10940,7 +11050,7 @@ function renderReportBody(){
                 '<span class="badge pendente" style="font-size:10px;">Previsto</span>' +
                 '<div style="font-family:\'IBM Plex Mono\',monospace;font-weight:600;font-size:12px;min-width:74px;text-align:right;color:var(--accent-ink);">'+(hidden ? 'R$ •••' : formatMoney(vEff))+'</div>' +
                 '<div class="rep-entry-actions">' +
-                  '<button class="rep-entry-btn" style="background:var(--success-soft);color:var(--success-ink);border-color:var(--success);" onclick="completeScheduleCheckin(\''+sc.id+'\'); renderReportBody();" title="Confirmar realização e lançar no financeiro">&#10003; Check-in</button>' +
+                  '<button class="rep-entry-btn" style="background:var(--success-soft);color:var(--success-ink);border-color:var(--success);" onclick="completeScheduleCheckin(\''+escapeJsAttr(sc.id)+'\'); renderReportBody();" title="Confirmar realização e lançar no financeiro">&#10003; Check-in</button>' +
                 '</div>' +
               '</div>';
             }).join('');
@@ -11091,7 +11201,7 @@ function renderWorkCalendar(){
     if(dayVac) tipParts.push(dayVac.pacienteNome || 'Folga');
     if(hasBday) tipParts.push('🎂 Aniversário: ' + dayBdays.map(function(bp){ return getPatientDisplayName(bp); }).join(', '));
     if(work || hasSched) tipParts.push('Ver sessões deste dia');
-    var clickAttr = interactive ? ' onclick="toggleCalDay(\''+dayIso+'\')" title="'+escapeHtml(tipParts.join(' · ') || 'Ver detalhes')+'"' : '';
+    var clickAttr = interactive ? ' onclick="toggleCalDay(\''+escapeJsAttr(dayIso)+'\')" title="'+escapeHtml(tipParts.join(' · ') || 'Ver detalhes')+'"' : '';
 
     var bdayMark = hasBday ? ' 🎂' : '';
     var subIndicator = '';
@@ -11207,7 +11317,7 @@ function renderWorkCalendar(){
       '<span class="badge pendente" style="font-size:10px;">Previsto</span>' +
       '<div style="font-family:\'IBM Plex Mono\',monospace;font-weight:600;font-size:12px;min-width:74px;text-align:right;color:var(--accent-ink);">'+(hidden ? 'R$ •••' : formatMoney(vEff))+'</div>' +
       '<div class="rep-entry-actions">' +
-        '<button class="rep-entry-btn" style="background:var(--success-soft);color:var(--success-ink);border-color:var(--success);" onclick="completeScheduleCheckin(\''+sc.id+'\'); renderReportBody();" title="Confirmar realização">&#10003; Check-in</button>' +
+        '<button class="rep-entry-btn" style="background:var(--success-soft);color:var(--success-ink);border-color:var(--success);" onclick="completeScheduleCheckin(\''+escapeJsAttr(sc.id)+'\'); renderReportBody();" title="Confirmar realização">&#10003; Check-in</button>' +
       '</div>' +
     '</div>';
   }).join('');
@@ -11952,11 +12062,11 @@ function renderPdfEditorTextList(){
           '<span style="font-size:10.5px;font-weight:700;color:var(--primary-deep);">' + tagLabel + '</span>' +
         '</div>' +
         '<div style="display:flex;align-items:center;gap:5px;">' +
-          (it.value !== it.originalValue ? '<button type="button" class="btn small ghost" style="width:auto;padding:2px 7px;font-size:10.5px;" onclick="restoreSinglePdfItem(\'' + it.id + '\')" title="Restaurar este texto">↺</button>' : '') +
-          '<button type="button" class="btn small ghost" style="width:auto;padding:2px 8px;font-size:10.5px;" onclick="togglePdfItemVisibility(\'' + it.id + '\')">' + (it.hidden ? '👁️ Exibir' : '🗑️ Ocultar') + '</button>' +
+          (it.value !== it.originalValue ? '<button type="button" class="btn small ghost" style="width:auto;padding:2px 7px;font-size:10.5px;" onclick="restoreSinglePdfItem(\'' + escapeJsAttr(it.id)+ '\')" title="Restaurar este texto">↺</button>' : '') +
+          '<button type="button" class="btn small ghost" style="width:auto;padding:2px 8px;font-size:10.5px;" onclick="togglePdfItemVisibility(\'' + escapeJsAttr(it.id)+ '\')">' + (it.hidden ? '👁️ Exibir' : '🗑️ Ocultar') + '</button>' +
         '</div>' +
       '</div>' +
-      '<textarea rows="' + rowsCnt + '" data-item-id="' + it.id + '" oninput="updatePdfTextItemValue(\'' + it.id + '\', this.value)" ' + (it.hidden ? 'disabled' : '') + '>' + safeVal + '</textarea>' +
+      '<textarea rows="' + rowsCnt + '" data-item-id="' + it.id + '" oninput="updatePdfTextItemValue(\'' + escapeJsAttr(it.id)+ '\', this.value)" ' + (it.hidden ? 'disabled' : '') + '>' + safeVal + '</textarea>' +
     '</div>';
   }).join('');
 }
@@ -12064,7 +12174,7 @@ function renderPdfEditorPagePreview(){
     var sigDocPrev = (config && config.providerDoc) ? config.providerDoc : '';
     htmlParts.push(
       '<div style="position:absolute;left:8.5%;top:'+sigTopPct+'%;width:32%;text-align:center;">' +
-        '<img src="'+prevSigUrl+'" alt="Assinatura digital" style="max-width:100%;max-height:36px;object-fit:contain;display:block;margin:0 auto 2px;">' +
+        '<img src="'+escapeHtml(prevSigUrl)+'" alt="Assinatura digital" style="max-width:100%;max-height:36px;object-fit:contain;display:block;margin:0 auto 2px;">' +
         '<div style="border-top:1px solid #8c786c;padding-top:2px;font-size:8.5px;font-weight:700;color:#3a2a20;">'+escapeHtml(sigNamePrev)+'</div>' +
         (sigDocPrev ? '<div style="font-size:7.5px;color:#786052;">'+escapeHtml(sigDocPrev)+'</div>' : '') +
       '</div>'
@@ -12725,22 +12835,25 @@ async function requestRoutesCalculation(pairs, onUpdated){
 
   var updatedCount = 0;
   try{
-    var resp = await postAction({ action: 'calc_routes_batch', pairs: needed });
-    if(resp && resp.routes){
-      needed.forEach(function(item){
-        var r = resp.routes[item.key];
-        if(r && r.ok && r.distanceKm > 0){
-          cache[item.key] = {
-            ok: true,
-            distanceKm: r.distanceKm,
-            durationMin: r.durationMin,
-            distanceText: r.distanceText || (r.distanceKm + ' km'),
-            durationText: r.durationText || (r.durationMin + ' min'),
-            source: 'google_maps'
-          };
-          updatedCount++;
-        }
-      });
+    for(var cOff = 0; cOff < needed.length; cOff += 50){
+      var chunk = needed.slice(cOff, cOff + 50);
+      var resp = await postAction({ action: 'calc_routes_batch', pairs: chunk });
+      if(resp && resp.routes){
+        chunk.forEach(function(item){
+          var r = resp.routes[item.key];
+          if(r && r.ok && r.distanceKm > 0){
+            cache[item.key] = {
+              ok: true,
+              distanceKm: r.distanceKm,
+              durationMin: r.durationMin,
+              distanceText: r.distanceText || (r.distanceKm + ' km'),
+              durationText: r.durationText || (r.durationMin + ' min'),
+              source: 'google_maps'
+            };
+            updatedCount++;
+          }
+        });
+      }
     }
   }catch(e){
     // Se calc_routes_batch falhar ou estiver offline, mantém a estimativa local
@@ -13080,7 +13193,7 @@ function renderDepartureFromHomeCard(firstSc, routePairsToLoad){
   if(!patAddr){
     return '<div class="route-connector warn" style="margin-bottom:6px;">' +
       '🏠 <strong>Saída de Casa &rarr; ' + escapeHtml(dispName) + ':</strong> Endereço do paciente não cadastrado. ' +
-      (pObj ? '<button type="button" class="rep-entry-btn" onclick="openPatientForm(\''+pObj.id+'\')">📍 Cadastrar endereço</button>' : '') +
+      (pObj ? '<button type="button" class="rep-entry-btn" onclick="openPatientForm(\''+escapeJsAttr(pObj.id)+'\')">📍 Cadastrar endereço</button>' : '') +
     '</div>';
   }
 
@@ -13140,7 +13253,7 @@ function renderTransitionCardBetweenSchedules(prevSc, nextSc, canceledBetween, r
     return '<div class="route-connector warn">' +
       cancelBannerHtml +
       '📍 <strong>Deslocamento ' + escapeHtml(prevDisp) + ' &rarr; ' + escapeHtml(nextDisp) + ':</strong> Cadastre o endereço de <strong>' + escapeHtml(missingWho) + '</strong> para calcular o tempo de chegada e combustível. ' +
-      (missingId ? '<button type="button" class="rep-entry-btn" onclick="openPatientForm(\''+missingId+'\')">Cadastrar endereço</button>' : '') +
+      (missingId ? '<button type="button" class="rep-entry-btn" onclick="openPatientForm(\''+escapeJsAttr(missingId)+'\')">Cadastrar endereço</button>' : '') +
     '</div>';
   }
 
@@ -13207,7 +13320,7 @@ function renderTransitionCardBetweenSchedules(prevSc, nextSc, canceledBetween, r
             '<div style="font-size:11px;margin-top:4px;font-weight:700;">💡 Chegada estimada às ~' + minToTimeStr(arrivalMin) + '. Recomendado reagendar ' + escapeHtml(nextDisp) + ' para pelo menos ' + suggestedTimeStr + '.</div>' +
           '</div>' +
           '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-            '<button type="button" class="rep-entry-btn" style="background:#fff;border-color:var(--err);color:var(--err);" onclick="quickAdjustScheduleTime(\''+nextSc.id+'\', \''+suggestedTimeStr+'\')">🕒 Ajustar p/ ' + suggestedTimeStr + '</button>' +
+            '<button type="button" class="rep-entry-btn" style="background:#fff;border-color:var(--err);color:var(--err);" onclick="quickAdjustScheduleTime(\''+escapeJsAttr(nextSc.id)+'\', \''+escapeJsAttr(suggestedTimeStr)+'\')">🕒 Ajustar p/ ' + suggestedTimeStr + '</button>' +
             '<a href="' + escapeHtml(directMapsUrl) + '" target="_blank" rel="noopener" class="rep-entry-btn" style="text-decoration:none;background:#fff;">🗺️ Ver no Maps</a>' +
           '</div>' +
         '</div>' +
@@ -14603,14 +14716,14 @@ function renderAgendaHolidayNotification(){
       var actionsHtml = '';
       if(isOff && decision === null){
         actionsHtml =
-          '<button type="button" class="btn small ghost" style="width:auto;padding:4px 9px;font-size:11px;border-color:#f59e0b;color:#92400e;background:#fffbeb;" onclick="setHolidayWorkStatus(\''+h.date+'\', \'off\')">🏖️ Manter folga</button>' +
-          '<button type="button" class="btn small primary" style="width:auto;padding:4px 9px;font-size:11px;" onclick="setHolidayWorkStatus(\''+h.date+'\', \'work\')">💼 Vou trabalhar</button>';
+          '<button type="button" class="btn small ghost" style="width:auto;padding:4px 9px;font-size:11px;border-color:#f59e0b;color:#92400e;background:#fffbeb;" onclick="setHolidayWorkStatus(\''+escapeJsAttr(h.date)+'\', \'off\')">🏖️ Manter folga</button>' +
+          '<button type="button" class="btn small primary" style="width:auto;padding:4px 9px;font-size:11px;" onclick="setHolidayWorkStatus(\''+escapeJsAttr(h.date)+'\', \'work\')">💼 Vou trabalhar</button>';
       } else if(isOff){
         actionsHtml =
-          '<button type="button" class="btn small ghost" style="width:auto;padding:4px 9px;font-size:11px;" onclick="setHolidayWorkStatus(\''+h.date+'\', \'work\')">💼 Alterar p/ trabalho</button>';
+          '<button type="button" class="btn small ghost" style="width:auto;padding:4px 9px;font-size:11px;" onclick="setHolidayWorkStatus(\''+escapeJsAttr(h.date)+'\', \'work\')">💼 Alterar p/ trabalho</button>';
       } else {
         actionsHtml =
-          '<button type="button" class="btn small ghost" style="width:auto;padding:4px 9px;font-size:11px;border-color:#f59e0b;color:#92400e;background:#fffbeb;" onclick="setHolidayWorkStatus(\''+h.date+'\', \'off\')">🏖️ Voltar p/ folga</button>';
+          '<button type="button" class="btn small ghost" style="width:auto;padding:4px 9px;font-size:11px;border-color:#f59e0b;color:#92400e;background:#fffbeb;" onclick="setHolidayWorkStatus(\''+escapeJsAttr(h.date)+'\', \'off\')">🏖️ Voltar p/ folga</button>';
       }
 
       return '<div class="holiday-notif-item">' +
@@ -14633,7 +14746,7 @@ function renderAgendaHolidayNotification(){
           '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
             '<span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#fde68a;color:#92400e;">' + summaryBadge + '</span>' +
             '<button type="button" class="btn small ghost" style="width:auto;padding:3px 9px;font-size:11px;border-color:#f59e0b;color:#92400e;background:#fff;" onclick="openHolidaysManagerModal('+mc.year+')">📅 Feriados de ' + mc.year + '</button>' +
-            '<button type="button" class="bday-dismiss-btn" style="color:#92400e;" onclick="dismissBirthdayNotification(\''+notifId+'\')" title="Fechar esta notificação" aria-label="Fechar notificação de feriados">&#10005;</button>' +
+            '<button type="button" class="bday-dismiss-btn" style="color:#92400e;" onclick="dismissBirthdayNotification(\''+escapeJsAttr(notifId)+'\')" title="Fechar esta notificação" aria-label="Fechar notificação de feriados">&#10005;</button>' +
           '</div>' +
         '</div>' +
         '<div class="holiday-notif-sub">' +
@@ -14718,8 +14831,8 @@ function renderHolidaysManagerModalBody(year){
       '</div>' +
       '<div style="display:flex;gap:5px;flex-shrink:0;">' +
         (isOff
-          ? '<button type="button" class="btn small primary" style="width:auto;padding:5px 10px;font-size:11px;" onclick="setHolidayWorkStatus(\''+h.date+'\', \'work\')">💼 Vou trabalhar</button>'
-          : '<button type="button" class="btn small ghost" style="width:auto;padding:5px 10px;font-size:11px;border-color:#f59e0b;color:#92400e;background:#fffbeb;" onclick="setHolidayWorkStatus(\''+h.date+'\', \'off\')">🏖️ Marcar folga</button>') +
+          ? '<button type="button" class="btn small primary" style="width:auto;padding:5px 10px;font-size:11px;" onclick="setHolidayWorkStatus(\''+escapeJsAttr(h.date)+'\', \'work\')">💼 Vou trabalhar</button>'
+          : '<button type="button" class="btn small ghost" style="width:auto;padding:5px 10px;font-size:11px;border-color:#f59e0b;color:#92400e;background:#fffbeb;" onclick="setHolidayWorkStatus(\''+escapeJsAttr(h.date)+'\', \'off\')">🏖️ Marcar folga</button>') +
       '</div>' +
     '</div>';
   }).join('');
@@ -14882,7 +14995,7 @@ function renderBirthdayNotifItemHtml(entry){
       '<div style="font-size:11.5px;color:#881337;margin-top:2px;">' + escapeHtml(dateTag) + '</div>' +
     '</div>' +
     '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
-      '<button type="button" class="btn small ghost" style="width:auto;padding:4px 9px;font-size:11px;border-color:#fda4af;color:#9f1239;background:#fff;" onclick="selectAgendaDay(\''+entry.dateIso+'\')">📅 Ver dia</button>' +
+      '<button type="button" class="btn small ghost" style="width:auto;padding:4px 9px;font-size:11px;border-color:#fda4af;color:#9f1239;background:#fff;" onclick="selectAgendaDay(\''+escapeJsAttr(entry.dateIso)+'\')">📅 Ver dia</button>' +
       (waUrl ? '<a class="bday-wa-btn" href="'+escapeHtml(waUrl)+'" target="_blank" rel="noopener">💬 Parabéns</a>' : '') +
     '</div>' +
   '</div>';
@@ -15145,7 +15258,7 @@ function renderPendingEvolutionsBanner(pendingList){
                   '<div style="font-size:11.5px;color:#b45309;margin-top:2px;">Check-in em ' + formatDateBR(item.data) + (item.hora ? ' às ' + escapeHtml(item.hora) : '') + '</div>' +
                 '</div>' +
                 '<div class="evo-pending-actions">' +
-                  '<button type="button" class="btn small accent" style="width:auto;padding:4px 9px;font-size:11px;flex-shrink:0;" onclick="openNewEvolution(\''+safePid+'\', \''+escapeHtml(item.data)+'\', \''+escapeHtml(item.hora)+'\')">🩺 Evoluir</button>' +
+                  '<button type="button" class="btn small accent" style="width:auto;padding:4px 9px;font-size:11px;flex-shrink:0;" onclick="openNewEvolution(\''+safePid+'\', \''+escapeJsAttr(item.data)+'\', \''+escapeJsAttr(item.hora)+'\')">🩺 Evoluir</button>' +
                   '<button type="button" class="btn small ghost" style="width:auto;padding:4px 9px;font-size:11px;flex-shrink:0;border-color:#86efac;color:#166534;background:#f0fdf4;" data-scid="' + escapeHtml(item.scheduleId || '') + '" data-pid="' + escapeHtml(item.patientId || '') + '" data-name="' + escapeHtml(item.displayName || '') + '" data-data="' + escapeHtml(item.data || '') + '" data-hora="' + escapeHtml(item.hora || '') + '" onclick="requestCompletePendingEvolution(this)" title="Concluir e excluir esta notificação definitivamente">✓ Concluir</button>' +
                 '</div>' +
               '</div>';
@@ -15281,7 +15394,7 @@ function openDismissedNotificationsModal(){
             '<div style="font-size:12.5px;font-weight:700;color:var(--ink);">' + notifIcon + escapeHtml(it.title || it.id) + '</div>' +
             (it.subtitle ? '<div style="font-size:11.5px;color:var(--ink-soft);margin-top:2px;line-height:1.35;">' + escapeHtml(it.subtitle) + '</div>' : '') +
           '</div>' +
-          '<button type="button" class="btn small primary" style="width:auto;padding:5px 10px;font-size:11px;flex-shrink:0;" onclick="restoreBirthdayNotification(\''+escapeHtml(it.id)+'\')">Reabrir</button>' +
+          '<button type="button" class="btn small primary" style="width:auto;padding:5px 10px;font-size:11px;flex-shrink:0;" onclick="restoreBirthdayNotification(\''+escapeJsAttr(it.id)+'\')">Reabrir</button>' +
         '</div>';
       }).join('');
 
@@ -15372,7 +15485,7 @@ function renderAgendaBirthdayNotification(){
           '<span>🔔 Notificação: Aniversariante(s) desta semana</span>' +
           '<div style="display:flex;align-items:center;gap:6px;">' +
             '<span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#ffe4e6;color:#9f1239;">' + currentWeekBdays.length + '</span>' +
-            '<button type="button" class="bday-dismiss-btn" onclick="dismissBirthdayNotification(\''+currentWeekId+'\')" title="Fechar esta notificação" aria-label="Fechar notificação">&#10005;</button>' +
+            '<button type="button" class="bday-dismiss-btn" onclick="dismissBirthdayNotification(\''+escapeJsAttr(currentWeekId)+'\')" title="Fechar esta notificação" aria-label="Fechar notificação">&#10005;</button>' +
           '</div>' +
         '</div>' +
         '<div class="bday-notif-list">' + currentWeekBdays.map(renderBirthdayNotifItemHtml).join('') + '</div>' +
@@ -15405,7 +15518,7 @@ function renderAgendaBirthdayNotification(){
           '<span>🔔 Notificação: Semana do aniversário (' + formatDateBR(agendaSelectedDay) + ')</span>' +
           '<div style="display:flex;align-items:center;gap:6px;">' +
             '<span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#ffe4e6;color:#9f1239;">' + selWeekBdays.length + '</span>' +
-            '<button type="button" class="bday-dismiss-btn" onclick="dismissBirthdayNotification(\''+selWeekId+'\')" title="Fechar esta notificação" aria-label="Fechar notificação">&#10005;</button>' +
+            '<button type="button" class="bday-dismiss-btn" onclick="dismissBirthdayNotification(\''+escapeJsAttr(selWeekId)+'\')" title="Fechar esta notificação" aria-label="Fechar notificação">&#10005;</button>' +
           '</div>' +
         '</div>' +
         '<div class="bday-notif-list">' + selWeekBdays.map(renderBirthdayNotifItemHtml).join('') + '</div>' +
@@ -15436,8 +15549,8 @@ function renderAgendaBirthdayNotification(){
             '<div class="bday-notif-head" style="margin-bottom:0;align-items:flex-start;">' +
               '<span style="font-size:12px;flex:1;min-width:0;">🎂 ' + totalMonthBdays + ' aniversário(s) neste mês — toque em um dia marcado com 🎂 para abrir a notificação da semana</span>' +
               '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">' +
-                '<button type="button" class="btn small ghost" style="width:auto;padding:4px 9px;font-size:11px;border-color:#fda4af;color:#9f1239;background:#fff;" onclick="selectAgendaDay(\''+mDates[0]+'\')">Ver próximo (' + formatDateBR(mDates[0]).slice(0, 5) + ')</button>' +
-                '<button type="button" class="bday-dismiss-btn" onclick="dismissBirthdayNotification(\''+monthNotifId+'\')" title="Fechar esta notificação" aria-label="Fechar notificação">&#10005;</button>' +
+                '<button type="button" class="btn small ghost" style="width:auto;padding:4px 9px;font-size:11px;border-color:#fda4af;color:#9f1239;background:#fff;" onclick="selectAgendaDay(\''+escapeJsAttr(mDates[0])+'\')">Ver próximo (' + formatDateBR(mDates[0]).slice(0, 5) + ')</button>' +
+                '<button type="button" class="bday-dismiss-btn" onclick="dismissBirthdayNotification(\''+escapeJsAttr(monthNotifId)+'\')" title="Fechar esta notificação" aria-label="Fechar notificação">&#10005;</button>' +
               '</div>' +
             '</div>' +
           '</div>'
@@ -15685,8 +15798,8 @@ function renderAgendaTab(){
       headerEl.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
         '<span>📅 Sessões e Rotas em <strong>' + formatDateBR(dayTarget) + '</strong> (' + listSchedules.length + (selectedDayBirthdays.length ? ' · 🎂 ' + selectedDayBirthdays.length : '') + ')</span>' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-          '<button class="btn small ghost" style="width:auto;padding:4px 10px;font-size:11px;" onclick="openScheduleModal(\'\', \''+dayTarget+'\')">+ Agendar neste dia</button>' +
-          '<button class="btn small ghost" style="width:auto;padding:4px 10px;font-size:11px;border-color:#f59e0b;color:#b45309;background:#fffbeb;" onclick="openVacationModal(\''+dayTarget+'\')">🏖️ Bloquear / Férias</button>' +
+          '<button class="btn small ghost" style="width:auto;padding:4px 10px;font-size:11px;" onclick="openScheduleModal(\'\', \''+escapeJsAttr(dayTarget)+'\')">+ Agendar neste dia</button>' +
+          '<button class="btn small ghost" style="width:auto;padding:4px 10px;font-size:11px;border-color:#f59e0b;color:#b45309;background:#fffbeb;" onclick="openVacationModal(\''+escapeJsAttr(dayTarget)+'\')">🏖️ Bloquear / Férias</button>' +
         '</div>' +
       '</div>';
     } else if(viewMode === 'week'){
@@ -15698,8 +15811,8 @@ function renderAgendaTab(){
       headerEl.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
         '<span>📅 Pacientes em <strong>' + formatDateBR(monthTargetDayIso) + '</strong> (' + monthDaySchedules.length + (selectedDayBirthdays.length ? ' · 🎂 ' + selectedDayBirthdays.length : '') + ')</span>' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
-          '<button type="button" class="btn small ghost" style="width:auto;padding:4px 10px;font-size:11px;" onclick="openScheduleModal(\'\', \''+monthTargetDayIso+'\')">+ Agendar neste dia</button>' +
-          '<button type="button" class="btn small ghost" style="width:auto;padding:4px 10px;font-size:11px;" onclick="focusAgendaDayFromCalendar(\''+monthTargetDayIso+'\')">📅 Abrir no Diário</button>' +
+          '<button type="button" class="btn small ghost" style="width:auto;padding:4px 10px;font-size:11px;" onclick="openScheduleModal(\'\', \''+escapeJsAttr(monthTargetDayIso)+'\')">+ Agendar neste dia</button>' +
+          '<button type="button" class="btn small ghost" style="width:auto;padding:4px 10px;font-size:11px;" onclick="focusAgendaDayFromCalendar(\''+escapeJsAttr(monthTargetDayIso)+'\')">📅 Abrir no Diário</button>' +
           '<button type="button" class="btn small ghost" style="width:auto;padding:4px 10px;font-size:11px;" onclick="clearAgendaDayFilter()">↩️ Hoje</button>' +
         '</div>' +
       '</div>';
@@ -15722,8 +15835,8 @@ function renderAgendaTab(){
           'Toque em um dia no calendário acima ou abra o <strong>Calendário Diário</strong> para ver os atendimentos e rotas do dia.' +
         '</div>' +
         '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">' +
-          '<button type="button" class="btn small primary" style="width:auto;" onclick="focusAgendaDayFromCalendar(\''+focusDayIso+'\')">📅 Abrir Calendário Diário (' + formatDateBR(focusDayIso).slice(0, 5) + ')</button>' +
-          '<button type="button" class="btn small ghost" style="width:auto;" onclick="openRouteSimulatorModal(\'\', \'day\', \''+focusDayIso+'\')">🚗 Rota do Dia no Assistente</button>' +
+          '<button type="button" class="btn small primary" style="width:auto;" onclick="focusAgendaDayFromCalendar(\''+escapeJsAttr(focusDayIso)+'\')">📅 Abrir Calendário Diário (' + formatDateBR(focusDayIso).slice(0, 5) + ')</button>' +
+          '<button type="button" class="btn small ghost" style="width:auto;" onclick="openRouteSimulatorModal(\'\', \'day\', \''+escapeJsAttr(focusDayIso)+'\')">🚗 Rota do Dia no Assistente</button>' +
         '</div>' +
       '</div>';
     return;
@@ -15743,7 +15856,7 @@ function renderAgendaTab(){
           '</div>' +
           '<div style="margin-top:3px;font-size:13.5px;font-weight:700;color:#1e3a8a;">' + escapeHtml(workHolidayObj.name) + ' (' + formatDateBR(workHolidayObj.date) + ')</div>' +
         '</div>' +
-        '<button type="button" class="btn small ghost" style="width:auto;padding:5px 10px;font-size:11px;border-color:#f59e0b;color:#92400e;background:#fffbeb;" onclick="setHolidayWorkStatus(\''+workHolidayObj.date+'\', \'off\')">🏖️ Mudar para folga</button>' +
+        '<button type="button" class="btn small ghost" style="width:auto;padding:5px 10px;font-size:11px;border-color:#f59e0b;color:#92400e;background:#fffbeb;" onclick="setHolidayWorkStatus(\''+escapeJsAttr(workHolidayObj.date)+'\', \'off\')">🏖️ Mudar para folga</button>' +
       '</div>';
     }
   }
@@ -15759,9 +15872,9 @@ function renderAgendaTab(){
             emptyDayIntro +
           '</div>' +
           '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">' +
-            '<button type="button" class="btn small primary" style="width:auto;" onclick="openScheduleModal(\'\', \''+monthTargetDayIso+'\')">' + (isMonthSelectedCustomDay ? '+ Agendar neste dia' : '+ Agendar hoje') + '</button>' +
-            '<button type="button" class="btn small ghost" style="width:auto;" onclick="focusAgendaDayFromCalendar(\''+monthTargetDayIso+'\')">📅 Abrir Calendário Diário</button>' +
-            '<button type="button" class="btn small ghost" style="width:auto;" onclick="openRouteSimulatorModal(\'\', \'day\', \''+monthTargetDayIso+'\')">🚗 Rota do Dia</button>' +
+            '<button type="button" class="btn small primary" style="width:auto;" onclick="openScheduleModal(\'\', \''+escapeJsAttr(monthTargetDayIso)+'\')">' + (isMonthSelectedCustomDay ? '+ Agendar neste dia' : '+ Agendar hoje') + '</button>' +
+            '<button type="button" class="btn small ghost" style="width:auto;" onclick="focusAgendaDayFromCalendar(\''+escapeJsAttr(monthTargetDayIso)+'\')">📅 Abrir Calendário Diário</button>' +
+            '<button type="button" class="btn small ghost" style="width:auto;" onclick="openRouteSimulatorModal(\'\', \'day\', \''+escapeJsAttr(monthTargetDayIso)+'\')">🚗 Rota do Dia</button>' +
             (isMonthSelectedCustomDay ? '<button type="button" class="btn small ghost" style="width:auto;" onclick="clearAgendaDayFilter()">↩️ Voltar para hoje</button>' : '') +
           '</div>' +
         '</div>';
@@ -15839,8 +15952,8 @@ function renderAgendaTab(){
               '<div style="margin-top:4px;font-size:12px;color:#92400e;line-height:1.4;">Vai trabalhar nesta data? Por padrão feriados ficam como folga, mas você pode alterar.</div>' +
             '</div>' +
             '<div style="display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0;margin-top:4px;">' +
-              '<button type="button" class="btn small primary" style="width:auto;padding:5px 10px;font-size:11px;" onclick="setHolidayWorkStatus(\'' + sc.data + '\', \'work\')">💼 Vou trabalhar</button>' +
-              (hDec === null ? '<button type="button" class="btn small ghost" style="width:auto;padding:5px 10px;font-size:11px;border-color:#f59e0b;color:#92400e;background:#fff;" onclick="setHolidayWorkStatus(\'' + sc.data + '\', \'off\')">✓ Manter folga</button>' : '') +
+              '<button type="button" class="btn small primary" style="width:auto;padding:5px 10px;font-size:11px;" onclick="setHolidayWorkStatus(\'' + escapeJsAttr(sc.data)+ '\', \'work\')">💼 Vou trabalhar</button>' +
+              (hDec === null ? '<button type="button" class="btn small ghost" style="width:auto;padding:5px 10px;font-size:11px;border-color:#f59e0b;color:#92400e;background:#fff;" onclick="setHolidayWorkStatus(\'' + escapeJsAttr(sc.data)+ '\', \'off\')">✓ Manter folga</button>' : '') +
               '<button type="button" class="btn small ghost" style="width:auto;padding:5px 10px;font-size:11px;" onclick="openHolidaysManagerModal(' + hYear + ')">📅 Feriados ' + hYear + '</button>' +
             '</div>' +
           '</div>' +
@@ -15859,7 +15972,7 @@ function renderAgendaTab(){
             (sc.observacao ? '<div style="margin-top:4px;font-size:12px;color:#92400e;line-height:1.4;">Motivo: ' + escapeHtml(sc.observacao) + '</div>' : '') +
           '</div>' +
           '<div style="display:flex;gap:6px;flex-shrink:0;margin-top:4px;">' +
-            '<button class="btn small danger" style="padding:5px 10px;font-size:11px;" onclick="deleteVacationSchedule(\'' + sc.id + '\')" title="Remover este bloqueio da agenda">&#10005; Excluir Folga</button>' +
+            '<button class="btn small danger" style="padding:5px 10px;font-size:11px;" onclick="deleteVacationSchedule(\'' + escapeJsAttr(sc.id)+ '\')" title="Remover este bloqueio da agenda">&#10005; Excluir Folga</button>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -15920,36 +16033,36 @@ function renderAgendaTab(){
     var actionsHtml = '';
     if(sc._fromEntry){
       actionsHtml = '<div class="sched-actions">' +
-        '<button class="btn small accent" style="padding:6px 11px;" onclick="openNewEvolution(\''+evoPatId+'\', \''+(sc.data||'')+'\', \''+(sc.hora||'')+'\')" title="Lançar evolução clínica deste atendimento">🩺 Evolução</button>' +
-        '<button class="btn small ghost" style="padding:6px 10px;" onclick="openEditEntry(\''+sc._entryId+'\')">✎ Editar</button>' +
+        '<button class="btn small accent" style="padding:6px 11px;" onclick="openNewEvolution(\''+escapeJsAttr(evoPatId)+'\', \''+(sc.data||'')+'\', \''+(sc.hora||'')+'\')" title="Lançar evolução clínica deste atendimento">🩺 Evolução</button>' +
+        '<button class="btn small ghost" style="padding:6px 10px;" onclick="openEditEntry(\''+escapeJsAttr(sc._entryId)+'\')">✎ Editar</button>' +
         '<div style="display:flex;gap:6px;width:100%;flex-wrap:wrap;">' +
-          '<button class="btn small ghost" style="flex:1;min-width:110px;padding:6px 10px;" onclick="generateReceipt(\''+sc._entryId+'\')">📄 Recibo</button>' +
-          '<button class="btn small ghost" style="flex:1;min-width:165px;padding:6px 10px;" onclick="runWithPdfPreviewEditor(function(){generateReceipt(\''+sc._entryId+'\');})">👁️ Pré-visualizar e editar</button>' +
+          '<button class="btn small ghost" style="flex:1;min-width:110px;padding:6px 10px;" onclick="generateReceipt(\''+escapeJsAttr(sc._entryId)+'\')">📄 Recibo</button>' +
+          '<button class="btn small ghost" style="flex:1;min-width:165px;padding:6px 10px;" onclick="runWithPdfPreviewEditor(function(){generateReceipt(\''+escapeJsAttr(sc._entryId)+'\');})">👁️ Pré-visualizar e editar</button>' +
         '</div>' +
-        '<button class="btn small danger" style="padding:6px 10px;" onclick="deleteEntry(\''+sc._entryId+'\')">🗑 Excluir</button>' +
+        '<button class="btn small danger" style="padding:6px 10px;" onclick="deleteEntry(\''+escapeJsAttr(sc._entryId)+'\')">🗑 Excluir</button>' +
       '</div>';
     } else if(st === 'Agendado'){
       actionsHtml = '<div class="sched-actions">' +
-        '<button class="btn small primary" style="background:var(--ok);padding:7px 12px;" onclick="completeScheduleCheckin(\''+sc.id+'\')">✓ Check-in</button>' +
-        '<button class="btn small accent" style="padding:7px 12px;" onclick="openNewEvolution(\''+evoPatId+'\', \''+(sc.data||'')+'\', \''+(sc.hora||'')+'\')" title="Lançar evolução clínica deste paciente">🩺 Evolução</button>' +
-        '<button class="btn small ghost" style="padding:7px 10px;" onclick="openWhatsAppTemplateModal({ patientId: \''+evoPatId+'\', scheduleId: \''+sc.id+'\', defaultTemplate: \'lembrete\' })" title="Enviar lembrete ou aviso rápido no WhatsApp">💬 WhatsApp</button>' +
-        '<button class="btn small ghost" style="padding:7px 10px;" onclick="openScheduleInGCalUrl(\''+sc.id+'\')" title="Abrir diretamente no aplicativo Google Agenda">📅 Google Agenda</button>' +
-        '<button class="btn small ghost" style="padding:7px 10px;" onclick="openEditScheduleModal(\''+sc.id+'\')">✎ Reagendar</button>' +
-        '<button class="btn small accent" style="padding:7px 10px;" onclick="openCancelScheduleModal(\''+sc.id+'\')" title="Cancelar atendimento (registra nas métricas e recalcula a rota)">✕ Cancelar</button>' +
-        '<button class="btn small danger" style="padding:7px 10px;" onclick="deleteSchedule(\''+sc.id+'\')" title="Excluir agendamento por erro de cadastro (não conta nas métricas de cancelamento)">🗑 Excluir</button>' +
+        '<button class="btn small primary" style="background:var(--ok);padding:7px 12px;" onclick="completeScheduleCheckin(\''+escapeJsAttr(sc.id)+'\')">✓ Check-in</button>' +
+        '<button class="btn small accent" style="padding:7px 12px;" onclick="openNewEvolution(\''+escapeJsAttr(evoPatId)+'\', \''+(sc.data||'')+'\', \''+(sc.hora||'')+'\')" title="Lançar evolução clínica deste paciente">🩺 Evolução</button>' +
+        '<button class="btn small ghost" style="padding:7px 10px;" onclick="openWhatsAppTemplateModal({ patientId: \''+escapeJsAttr(evoPatId)+'\', scheduleId: \''+escapeJsAttr(sc.id)+'\', defaultTemplate: \'lembrete\' })" title="Enviar lembrete ou aviso rápido no WhatsApp">💬 WhatsApp</button>' +
+        '<button class="btn small ghost" style="padding:7px 10px;" onclick="openScheduleInGCalUrl(\''+escapeJsAttr(sc.id)+'\')" title="Abrir diretamente no aplicativo Google Agenda">📅 Google Agenda</button>' +
+        '<button class="btn small ghost" style="padding:7px 10px;" onclick="openEditScheduleModal(\''+escapeJsAttr(sc.id)+'\')">✎ Reagendar</button>' +
+        '<button class="btn small accent" style="padding:7px 10px;" onclick="openCancelScheduleModal(\''+escapeJsAttr(sc.id)+'\')" title="Cancelar atendimento (registra nas métricas e recalcula a rota)">✕ Cancelar</button>' +
+        '<button class="btn small danger" style="padding:7px 10px;" onclick="deleteSchedule(\''+escapeJsAttr(sc.id)+'\')" title="Excluir agendamento por erro de cadastro (não conta nas métricas de cancelamento)">🗑 Excluir</button>' +
       '</div>';
     } else if(st === 'Cancelado'){
       actionsHtml = '<div class="sched-actions">' +
-        '<button class="btn small ghost" style="padding:6px 10px;color:var(--primary-deep);font-weight:700;" onclick="reactivateScheduleStatus(\''+sc.id+'\')">↺ Reativar</button>' +
-        '<button class="btn small ghost" style="padding:6px 10px;" onclick="openEditScheduleModal(\''+sc.id+'\')">✎ Editar</button>' +
-        '<button class="btn small danger" style="padding:6px 10px;" onclick="deleteSchedule(\''+sc.id+'\')">🗑 Excluir</button>' +
+        '<button class="btn small ghost" style="padding:6px 10px;color:var(--primary-deep);font-weight:700;" onclick="reactivateScheduleStatus(\''+escapeJsAttr(sc.id)+'\')">↺ Reativar</button>' +
+        '<button class="btn small ghost" style="padding:6px 10px;" onclick="openEditScheduleModal(\''+escapeJsAttr(sc.id)+'\')">✎ Editar</button>' +
+        '<button class="btn small danger" style="padding:6px 10px;" onclick="deleteSchedule(\''+escapeJsAttr(sc.id)+'\')">🗑 Excluir</button>' +
       '</div>';
     } else {
       actionsHtml = '<div class="sched-actions">' +
-        '<button class="btn small accent" style="padding:6px 11px;" onclick="openNewEvolution(\''+evoPatId+'\', \''+(sc.data||'')+'\', \''+(sc.hora||'')+'\')" title="Lançar evolução clínica deste atendimento">🩺 Evolução</button>' +
-        '<button class="btn small ghost" style="padding:6px 10px;" onclick="openEditScheduleModal(\''+sc.id+'\')">✎ Editar</button>' +
-        '<button class="btn small ghost" style="padding:6px 10px;" onclick="openScheduleInGCalUrl(\''+sc.id+'\')">📅 Google Agenda</button>' +
-        '<button class="btn small danger" style="padding:6px 10px;" onclick="deleteSchedule(\''+sc.id+'\')">🗑 Excluir</button>' +
+        '<button class="btn small accent" style="padding:6px 11px;" onclick="openNewEvolution(\''+escapeJsAttr(evoPatId)+'\', \''+(sc.data||'')+'\', \''+(sc.hora||'')+'\')" title="Lançar evolução clínica deste atendimento">🩺 Evolução</button>' +
+        '<button class="btn small ghost" style="padding:6px 10px;" onclick="openEditScheduleModal(\''+escapeJsAttr(sc.id)+'\')">✎ Editar</button>' +
+        '<button class="btn small ghost" style="padding:6px 10px;" onclick="openScheduleInGCalUrl(\''+escapeJsAttr(sc.id)+'\')">📅 Google Agenda</button>' +
+        '<button class="btn small danger" style="padding:6px 10px;" onclick="deleteSchedule(\''+escapeJsAttr(sc.id)+'\')">🗑 Excluir</button>' +
       '</div>';
     }
 
@@ -16059,7 +16172,7 @@ function renderAgendaCalendar(year, month, monthSchedules){
     if(hasBday) tipTxt += ' · 🎂 Aniversário: ' + dayBdays.map(function(bp){ return getPatientDisplayName(bp); }).join(', ');
     if(cnt) tipTxt += ' (' + cnt + ' agendado(s))';
 
-    html += '<div class="cal-day'+(hasBday?' has-bday':'')+'" onclick="selectAgendaDay(\''+dIso+'\')" style="cursor:pointer;position:relative;flex-direction:column;gap:1px;'+bgStyle+'" title="'+escapeHtml(tipTxt)+'">' +
+    html += '<div class="cal-day'+(hasBday?' has-bday':'')+'" onclick="selectAgendaDay(\''+escapeJsAttr(dIso)+'\')" style="cursor:pointer;position:relative;flex-direction:column;gap:1px;'+bgStyle+'" title="'+escapeHtml(tipTxt)+'">' +
       '<span>' + day + '</span>' +
       (hasVac ? '<span style="font-size:9px;line-height:1;" title="' + escapeHtml(hasVac.pacienteNome || 'Folga') + '">🏖️</span>' : '') +
       (hasBday ? '<span style="font-size:9.5px;line-height:1;" title="' + escapeHtml('🎂 ' + dayBdays.map(function(bp){ return getPatientDisplayName(bp); }).join(', ')) + '">🎂</span>' : '') +
@@ -16140,7 +16253,7 @@ function renderAgendaWeekCalendar(weekRange, weekSchedules){
     if(dayBdays.length > 0) tipParts.push('🎂 ' + dayBdays.map(function(bp){ return getPatientDisplayName(bp); }).join(', '));
 
     html += '<div class="cal-week-col">';
-    html += '<div class="' + headCls + '" style="border-bottom-color:' + (isSelected ? 'var(--primary)' : accent) + ';" onclick="selectAgendaDay(\'' + dIso + '\')" title="' + escapeHtml(tipParts.join(' · ')) + '">' +
+    html += '<div class="' + headCls + '" style="border-bottom-color:' + (isSelected ? 'var(--primary)' : accent) + ';" onclick="selectAgendaDay(\'' + escapeJsAttr(dIso)+ '\')" title="' + escapeHtml(tipParts.join(' · ')) + '">' +
       '<div class="wk-dow">' + dayObj.dowUpper + '</div>' +
       '<div class="wk-num">' + dayObj.dayNum + '</div>' +
       '<div class="wk-cnt">' + cntLabel + '</div>' +
@@ -16148,13 +16261,13 @@ function renderAgendaWeekCalendar(weekRange, weekSchedules){
 
     // Blocos de férias/ausência
     dayVacs.forEach(function(v){
-      html += '<div class="cal-week-slot vacation" onclick="focusAgendaDayFromCalendar(\'' + dIso + '\')" title="' + escapeHtml(v.pacienteNome || 'Férias / Folgas') + '">' +
+      html += '<div class="cal-week-slot vacation" onclick="focusAgendaDayFromCalendar(\'' + escapeJsAttr(dIso)+ '\')" title="' + escapeHtml(v.pacienteNome || 'Férias / Folgas') + '">' +
         '🏖️ ' + escapeHtml(getShortAgendaChipName(v.pacienteNome || 'Folga')) +
       '</div>';
     });
 
     if(dayItems.length === 0 && dayVacs.length === 0){
-      html += '<div class="cal-week-free" onclick="openScheduleModal(\'\', \'' + dIso + '\')" title="Dia livre · Toque para agendar em ' + formatDateBR(dIso) + '">Livre</div>';
+      html += '<div class="cal-week-free" onclick="openScheduleModal(\'\', \'' + escapeJsAttr(dIso)+ '\')" title="Dia livre · Toque para agendar em ' + formatDateBR(dIso) + '">Livre</div>';
     } else if(dayItems.length > 0){
       // Agrupa sessões com mesmo horário exato (ex: 14:00 · 3), mantendo ordem cronológica
       var slotGroups = [];
@@ -16175,7 +16288,7 @@ function renderAgendaWeekCalendar(weekRange, weekSchedules){
           var grpTip = g.items.map(function(x){
             return (g.hora || '--:--') + ' ' + getSchedulePatientDisplayName(x) + ' (' + (x.status || 'Agendado') + ')';
           }).join(' | ');
-          html += '<div class="cal-week-group" onclick="focusAgendaDayFromCalendar(\'' + dIso + '\')" title="' + escapeHtml(grpTip) + '">' +
+          html += '<div class="cal-week-group" onclick="focusAgendaDayFromCalendar(\'' + escapeJsAttr(dIso)+ '\')" title="' + escapeHtml(grpTip) + '">' +
             '<div class="cal-week-group-head"><span>' + escapeHtml(g.hora) + '</span><span>👥' + g.items.length + '</span></div>' +
             g.items.map(function(sc){
               var isDone = sc.status === 'Realizado';
@@ -16197,7 +16310,7 @@ function renderAgendaWeekCalendar(weekRange, weekSchedules){
           var slotStyle = slotCor
             ? (' style="border-left:3.5px solid ' + slotCor + ';border-color:' + hexToRgba(slotCor, 0.42) + ';border-left-color:' + slotCor + ';background:' + hexToRgba(slotCor, isDone ? 0.18 : 0.12) + ';"')
             : '';
-          html += '<div class="cal-week-slot' + (isDone ? ' done' : '') + '"'+slotStyle+' onclick="focusAgendaDayFromCalendar(\'' + dIso + '\')" title="' + escapeHtml(slotTip) + '">' +
+          html += '<div class="cal-week-slot' + (isDone ? ' done' : '') + '"'+slotStyle+' onclick="focusAgendaDayFromCalendar(\'' + escapeJsAttr(dIso)+ '\')" title="' + escapeHtml(slotTip) + '">' +
             '<div class="wk-time-row"><span>' + escapeHtml(hrTxt) + '</span>' + (isDone ? '<span>✓</span>' : '') + '</div>' +
             '<div class="wk-name">' + renderPatientColorDot(slotCor, 6) + escapeHtml(shortDisp) + '</div>' +
           '</div>';
@@ -16242,7 +16355,7 @@ function renderAgendaDayStrip(weekRange, weekSchedules){
     var isSelected = dIso === agendaAnchorDate;
     var cls = 'cal-day-pill' + (isToday ? ' is-today' : '') + (isSelected ? ' is-selected' : '');
     var metaTxt = (cnt > 0 ? String(cnt) : '·') + (hasVac ? ' 🏖️' : '') + (hasBday ? ' 🎂' : '');
-    html += '<button type="button" class="' + cls + '" onclick="selectAgendaDay(\'' + dIso + '\')" title="' + escapeHtml(formatDateBR(dIso) + (cnt ? ' · ' + cnt + ' atendimento(s)' : ' · Livre')) + '">' +
+    html += '<button type="button" class="' + cls + '" onclick="selectAgendaDay(\'' + escapeJsAttr(dIso)+ '\')" title="' + escapeHtml(formatDateBR(dIso) + (cnt ? ' · ' + cnt + ' atendimento(s)' : ' · Livre')) + '">' +
       '<span class="dp-dow">' + dayObj.dowUpper + '</span>' +
       '<span class="dp-num">' + dayObj.dayNum + '</span>' +
       '<span class="dp-meta">' + metaTxt + '</span>' +
@@ -16402,7 +16515,7 @@ function renderCheckinTab(){
         '<h3>Nenhum paciente agendado</h3>' +
         '<p>Data: ' + formatDateBR(checkinSelectedDate) + ' (' + weekdayStr + '). Toque abaixo para agendar ou registrar um atendimento avulso.</p>' +
         '<div style="display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap;">' +
-          '<button type="button" class="btn primary small" style="width:auto;" onclick="openScheduleModal(\'\', \''+checkinSelectedDate+'\')">+ Agendar Paciente neste dia</button>' +
+          '<button type="button" class="btn primary small" style="width:auto;" onclick="openScheduleModal(\'\', \''+escapeJsAttr(checkinSelectedDate)+'\')">+ Agendar Paciente neste dia</button>' +
         '</div>' +
       '</div>';
     }
@@ -16433,7 +16546,7 @@ function renderCheckinTab(){
       '</div>' +
 
       '<div style="margin-top:10px;">' +
-        '<button type="button" class="btn primary" style="width:100%;padding:12px;font-size:14px;font-weight:700;background:#16a34a;border-color:#16a34a;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:6px;" onclick="doCheckinFromTab(\''+sc.id+'\')">' +
+        '<button type="button" class="btn primary" style="width:100%;padding:12px;font-size:14px;font-weight:700;background:#16a34a;border-color:#16a34a;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:6px;" onclick="doCheckinFromTab(\''+escapeJsAttr(sc.id)+'\')">' +
           '<span>✓ Fazer Check-in</span>' +
         '</button>' +
       '</div>' +
@@ -16715,7 +16828,7 @@ function updateScheduleModalRouteAnalysis(skipFetch){
   if(!patAddr){
     box.innerHTML = '<div class="route-connector warn" style="margin:4px 0;">' +
       '⚠️ <strong>' + escapeHtml(getPatientDisplayName(p)) + '</strong> não possui endereço/bairro salvo na ficha. ' +
-      '<button type="button" class="btn small ghost" style="width:auto;padding:2px 8px;font-size:11px;display:inline-flex;margin-left:4px;" onclick="closeModal();openPatientForm(\''+p.id+'\')">Cadastrar endereço</button>' +
+      '<button type="button" class="btn small ghost" style="width:auto;padding:2px 8px;font-size:11px;display:inline-flex;margin-left:4px;" onclick="closeModal();openPatientForm(\''+escapeJsAttr(p.id)+'\')">Cadastrar endereço</button>' +
     '</div>';
     return;
   }
@@ -16786,7 +16899,7 @@ function updateScheduleModalRouteAnalysis(skipFetch){
             (ok9
               ? '<span style="color:var(--ok);font-weight:700;">✅ Regra 8–9 min aprovada:</span> <strong>' + driveMin + ' min</strong> de carro (' + formatDistanceKm(rPrev.distanceKm) + ') para janela de ' + gapFromPrev + ' min.'
               : '<span style="color:var(--err);font-weight:700;">⚠️ Atenção ao deslocamento:</span> <strong>' + driveMin + ' min</strong> de carro (' + formatDistanceKm(rPrev.distanceKm) + ') excede os 8–9 min (janela atual: ' + gapFromPrev + ' min). ' +
-                '<button type="button" class="btn small ghost" style="width:auto;padding:2px 8px;font-size:11px;display:inline-flex;margin-left:4px;background:#fff;" onclick="applySuggestedHoraInModal(\''+sugTime+'\', \''+(schedModalMode==='batch'?dow:'')+'\')">Mudar para ' + sugTime + '</button>'
+                '<button type="button" class="btn small ghost" style="width:auto;padding:2px 8px;font-size:11px;display:inline-flex;margin-left:4px;background:#fff;" onclick="applySuggestedHoraInModal(\''+escapeJsAttr(sugTime)+'\', \''+(schedModalMode==='batch'?dow:'')+'\')">Mudar para ' + sugTime + '</button>'
             ) +
           '</div>';
         } else {
@@ -17187,7 +17300,7 @@ function runDayRouteAssistant(skipFetch){
         '<div style="font-size:12px;color:var(--ink-soft);margin-bottom:12px;line-height:1.45;">' +
           'Conforme os pacientes com endereço cadastrado forem agendados para este dia, o percurso completo (Casa da Scarlet &rarr; pacientes) será exibido aqui automaticamente.' +
         '</div>' +
-        '<button type="button" class="btn small primary" style="width:auto;" onclick="closeModal();openScheduleModal(\'\', \'' + dateIso + '\')">+ Agendar neste dia</button>' +
+        '<button type="button" class="btn small primary" style="width:auto;" onclick="closeModal();openScheduleModal(\'\', \'' + escapeJsAttr(dateIso)+ '\')">+ Agendar neste dia</button>' +
       '</div>';
     return;
   }
@@ -17208,7 +17321,7 @@ function runDayRouteAssistant(skipFetch){
             '<strong>📍 Falta cadastrar endereço:</strong> ' +
             plan.missingAddressPatients.map(function(m){
               var btn = (m.patient && m.patient.id)
-                ? ' <button type="button" class="rep-entry-btn" style="padding:1px 6px;font-size:10.5px;" onclick="closeModal();openPatientForm(\'' + m.patient.id + '\')">Cadastrar</button>'
+                ? ' <button type="button" class="rep-entry-btn" style="padding:1px 6px;font-size:10.5px;" onclick="closeModal();openPatientForm(\'' + escapeJsAttr(m.patient.id)+ '\')">Cadastrar</button>'
                 : '';
               return escapeHtml(m.name) + btn;
             }).join(' · ') +
@@ -17510,7 +17623,7 @@ function renderSelectedDowTimesUI(){
     var hr = schedDowTimes[dow];
     itemsHtml += '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 9px;">' +
       '<span style="font-size:12px;font-weight:700;color:var(--primary-deep);">' + dowNamesLong[dow] + '</span>' +
-      '<input type="time" value="' + escapeHtml(hr) + '" style="width:auto;min-width:92px;height:32px;padding:2px 6px;font-size:12.5px;font-weight:700;margin:0;color:var(--ink);background:#fff;border:1px solid var(--line-strong);" onchange="onDowTimeInput(\''+dow+'\', this.value)" oninput="onDowTimeInput(\''+dow+'\', this.value)">' +
+      '<input type="time" value="' + escapeHtml(hr) + '" style="width:auto;min-width:92px;height:32px;padding:2px 6px;font-size:12.5px;font-weight:700;margin:0;color:var(--ink);background:#fff;border:1px solid var(--line-strong);" onchange="onDowTimeInput(\''+escapeJsAttr(dow)+'\', this.value)" oninput="onDowTimeInput(\''+escapeJsAttr(dow)+'\', this.value)">' +
     '</div>';
   }
 
@@ -18037,7 +18150,7 @@ function openEditScheduleModal(id){
 
       '<div class="btn-row" style="margin-top:14px;">' +
         '<button class="btn ghost" type="button" onclick="closeModal()">Fechar</button>' +
-        '<button class="btn primary" id="editSchedSaveBtn" type="button" style="flex:1;" onclick="submitEditSchedule(\''+sc.id+'\')">Salvar Alterações</button>' +
+        '<button class="btn primary" id="editSchedSaveBtn" type="button" style="flex:1;" onclick="submitEditSchedule(\''+escapeJsAttr(sc.id)+'\')">Salvar Alterações</button>' +
       '</div>' +
     '</div>' +
   '</div>';
@@ -18974,14 +19087,11 @@ async function runDiagnostico(){
   function p(msg){ out.textContent += msg + '\n'; }
 
   try{
-    var dUrl = scriptUrl();
-    var dSep = dUrl.indexOf('?') > -1 ? '&' : '?';
-    var dTok = getAccessToken();
-    var dFetch = dUrl + dSep + '_t=' + Date.now() + (dTok ? ('&token=' + encodeURIComponent(dTok)) : '');
-    p('1) Enviando requisição GET autenticada...');
-    var r = await fetch(dFetch, { method: 'GET', cache: 'no-store' });
-    p('   Status HTTP: ' + r.status + ' ' + r.statusText);
-    var d = await r.json();
+    p('1) Enviando requisição POST autenticada (token no corpo)...');
+    var d = await fetchSheetAllData_();
+    if(d && (d.authRequired || d.success === false)){
+      throw new Error(d.error || 'Chave de acesso inválida ou ausente.');
+    }
     p('   Pacientes na planilha: ' + (d.pacientes || []).length);
     p('   Atendimentos na planilha: ' + (d.atendimentos || []).length);
     p('   Evoluções na planilha: ' + (d.evolucoes || []).length);
@@ -19029,14 +19139,49 @@ function exportBackup(fmt){
 async function importBackup(ev){
   var file = ev.target.files[0];
   if(!file) return;
+  if(typeof file.size === 'number' && file.size > BACKUP_FILE_MAX_BYTES){
+    showError('Arquivo de backup muito grande (limite 20 MB).');
+    return;
+  }
+  var safeIdRe = /^[A-Za-z0-9_.:-]{1,120}$/;
+  var validAtendStatuses = { 'Pendente': true, 'Pago': true, 'Recebido': true, 'Cancelado': true };
+  var validAgendStatuses = { 'Agendado': true, 'Realizado': true, 'Cancelado': true, 'Ausência': true, 'Férias': true };
   var reader = new FileReader();
   reader.onload = async function(e){
     try{
       var data = JSON.parse(e.target.result);
+      if(!data || typeof data !== 'object' || Array.isArray(data)){
+        throw new Error('Estrutura de backup inválida.');
+      }
       var impPac = Array.isArray(data.pacientes) ? data.pacientes : [];
       var impAtend = Array.isArray(data.atendimentos) ? data.atendimentos : [];
       var impEvo = Array.isArray(data.evolucoes) ? data.evolucoes : [];
       var impAgend = Array.isArray(data.agendamentos) ? data.agendamentos : [];
+
+      for(var pi = 0; pi < impPac.length; pi++){
+        var p = impPac[pi];
+        if(!p || typeof p !== 'object' || !safeIdRe.test(String(p.id || ''))) throw new Error('Backup contém ID de paciente inválido.');
+        if(p.foto && !isSafePatientImageDataUrl_(p.foto)) throw new Error('Backup contém foto de paciente em formato não permitido.');
+      }
+      for(var ai = 0; ai < impAtend.length; ai++){
+        var a = impAtend[ai];
+        if(!a || typeof a !== 'object' || !safeIdRe.test(String(a.id || ''))) throw new Error('Backup contém ID de atendimento inválido.');
+        var av = (a.valor === '' || a.valor === undefined || a.valor === null) ? 0 : Number(a.valor);
+        if(!isFinite(av) || av < 0) throw new Error('Backup contém valor financeiro inválido.');
+        if(a.status && !validAtendStatuses[String(a.status)]) throw new Error('Backup contém status financeiro inválido.');
+      }
+      for(var ei = 0; ei < impEvo.length; ei++){
+        var evItem = impEvo[ei];
+        if(!evItem || typeof evItem !== 'object' || !safeIdRe.test(String(evItem.id || ''))) throw new Error('Backup contém ID de evolução inválido.');
+        if(evItem.pacienteId && !safeIdRe.test(String(evItem.pacienteId))) throw new Error('Backup contém pacienteId inválido em evolução.');
+      }
+      for(var agi = 0; agi < impAgend.length; agi++){
+        var ag = impAgend[agi];
+        if(!ag || typeof ag !== 'object' || !safeIdRe.test(String(ag.id || ''))) throw new Error('Backup contém ID de agendamento inválido.');
+        if(ag.pacienteId && !safeIdRe.test(String(ag.pacienteId))) throw new Error('Backup contém pacienteId inválido em agendamento.');
+        if(ag.atendimentoId && !safeIdRe.test(String(ag.atendimentoId))) throw new Error('Backup contém atendimentoId inválido em agendamento.');
+        if(ag.status && !validAgendStatuses[String(ag.status)]) throw new Error('Backup contém status de agendamento inválido.');
+      }
 
       if(!confirm('Restaurar ' + impPac.length + ' paciente(s), ' + impAtend.length + ' atendimento(s), ' + impEvo.length + ' evolução(ões) e ' + impAgend.length + ' agendamento(s)?')) return;
 
@@ -19230,7 +19375,7 @@ function openWhatsAppTemplateModal(opts){
   var hasPhone = Boolean(normalizeBrWhatsAppPhone(phone));
   var templates = getWhatsAppTemplates();
   var chipsHtml = templates.map(function(t){
-    return '<button type="button" class="wa-tpl-chip' + (t.key === defKey ? ' active' : '') + '" data-tpl-key="' + t.key + '" onclick="selectWhatsAppTemplateKey(\'' + t.key + '\')">' +
+    return '<button type="button" class="wa-tpl-chip' + (t.key === defKey ? ' active' : '') + '" data-tpl-key="' + t.key + '" onclick="selectWhatsAppTemplateKey(\'' + escapeJsAttr(t.key)+ '\')">' +
       '<span>' + t.icon + '</span><span>' + escapeHtml(t.label) + '</span>' +
     '</button>';
   }).join('');
@@ -19285,7 +19430,8 @@ function hydrateSignatureFromConfig(cfgRaw){
     cfgMap = cfgRaw;
   } else { return; }
   if(Object.prototype.hasOwnProperty.call(cfgMap, 'AssinaturaDigital')){
-    var sigRemote = String(cfgMap.AssinaturaDigital || '').trim();
+    var rawSigRemote = String(cfgMap.AssinaturaDigital || '').trim();
+    var sigRemote = (rawSigRemote && isSafeSignatureDataUrl_(rawSigRemote)) ? rawSigRemote : '';
     if(!config) config = {};
     config.signatureDataUrl = sigRemote;
     try {
@@ -19296,13 +19442,21 @@ function hydrateSignatureFromConfig(cfgRaw){
   }
 }
 
+function isSafeSignatureDataUrl_(dataUrl){
+  var s = String(dataUrl || '').trim();
+  if(!s) return false;
+  if(/data:image\/svg\+xml/i.test(s)) return false;
+  if(!/^data:image\/(?:png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(s)) return false;
+  return isSafePatientImageDataUrl_(s);
+}
+
 function getSavedSignatureDataUrl(){
-  if(config && config.signatureDataUrl && String(config.signatureDataUrl).indexOf('data:image/') === 0){
+  if(config && config.signatureDataUrl && isSafeSignatureDataUrl_(config.signatureDataUrl)){
     return String(config.signatureDataUrl);
   }
   try {
     var raw = localStorage.getItem(SIGNATURE_STORAGE_KEY) || '';
-    if(raw && raw.indexOf('data:image/') === 0) return raw;
+    if(raw && isSafeSignatureDataUrl_(raw)) return raw;
   } catch(e){}
   return '';
 }
@@ -19313,7 +19467,7 @@ function renderSignatureConfigPreview(){
   if(!box) return;
   var dataUrl = getSavedSignatureDataUrl();
   if(dataUrl){
-    box.innerHTML = '<img src="' + dataUrl + '" alt="Assinatura digital salva">';
+    box.innerHTML = '<img src="' + escapeHtml(dataUrl) + '" alt="Assinatura digital salva">';
     if(rmBtn) rmBtn.classList.remove('hidden');
   } else {
     box.innerHTML = '<span style="font-size:12px;color:var(--ink-soft);">Nenhuma assinatura cadastrada ainda.</span>';
@@ -19323,7 +19477,7 @@ function renderSignatureConfigPreview(){
 
 function saveSignatureDataUrl(dataUrl){
   var clean = String(dataUrl || '').trim();
-  if(clean && clean.indexOf('data:image/') !== 0) return false;
+  if(clean && !isSafeSignatureDataUrl_(clean)) return false;
   if(!config) config = {};
   config.signatureDataUrl = clean;
   try {
@@ -19998,7 +20152,7 @@ function openPatientSpreadsheetImportModal(){
    ============================================================ */
 if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
   window.addEventListener('load', function(){
-    navigator.serviceWorker.register('sw.js').catch(function(){});
+    navigator.serviceWorker.register('sw.js?v=atend-v128').catch(function(){});
   });
 }
 
@@ -21706,7 +21860,7 @@ function renderCnpjImpostosView(snap, wageRec, hidden){
 
       return '<div class="cnpj-patient-card' + (p.includedInTax ? '' : ' excluded') + '">' +
         '<div class="cnpj-patient-head">' +
-          '<input type="checkbox" class="cnpj-chk" ' + (p.includedInTax ? 'checked' : '') + ' onchange="toggleCnpjPatientIncluded(\'' + encKey + '\')" title="Incluir ou desmarcar paciente no cálculo de impostos">' +
+          '<input type="checkbox" class="cnpj-chk" ' + (p.includedInTax ? 'checked' : '') + ' onchange="toggleCnpjPatientIncluded(\'' + escapeJsAttr(encKey)+ '\')" title="Incluir ou desmarcar paciente no cálculo de impostos">' +
           '<div style="flex:1;min-width:0;">' +
             '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">' +
               '<div style="font-weight:700;font-size:13.5px;color:var(--ink);min-width:0;">' + escapeHtml(p.displayName) + (p.includedInTax ? '' : ' <span class="badge pendente" style="font-size:9.5px;margin-left:4px;">Fora do imposto</span>') + '</div>' +
@@ -21803,13 +21957,13 @@ function renderCnpjReceitaSaudeView(snap, hidden){
       snap.patients.map(function(p){
         var encKey = encodeURIComponent(p.key);
         var cpfBadge = p.documento
-          ? '<button type="button" class="btn small ghost" style="padding:3px 8px;font-size:10.5px;margin-top:4px;" onclick="event.preventDefault(); event.stopPropagation(); copyCnpjPatientCpf(\'' + encodeURIComponent(p.documento) + '\', \'CPF do paciente\')">&#128203; CPF Paciente: ' + escapeHtml(p.documento) + '</button>'
+          ? '<button type="button" class="btn small ghost" style="padding:3px 8px;font-size:10.5px;margin-top:4px;" onclick="event.preventDefault(); event.stopPropagation(); copyCnpjPatientCpf(\'' + escapeJsAttr(encodeURIComponent(p.documento))+ '\', \'CPF do paciente\')">&#128203; CPF Paciente: ' + escapeHtml(p.documento) + '</button>'
           : '<div style="font-size:10.5px;color:var(--ink-soft);margin-top:2px;">CPF não cadastrado na ficha</div>';
         var hasResp = !!(p.responsavelPagamento || p.responsavelCpf);
         var respHtml = '';
         if(hasResp){
           var respCpfBtn = p.responsavelCpf
-            ? '<button type="button" class="btn small ghost" style="padding:3px 8px;font-size:10.5px;margin-top:3px;" onclick="event.preventDefault(); event.stopPropagation(); copyCnpjPatientCpf(\'' + encodeURIComponent(p.responsavelCpf) + '\', \'CPF do responsável\')">&#128203; CPF Responsável: ' + escapeHtml(p.responsavelCpf) + '</button>'
+            ? '<button type="button" class="btn small ghost" style="padding:3px 8px;font-size:10.5px;margin-top:3px;" onclick="event.preventDefault(); event.stopPropagation(); copyCnpjPatientCpf(\'' + escapeJsAttr(encodeURIComponent(p.responsavelCpf))+ '\', \'CPF do responsável\')">&#128203; CPF Responsável: ' + escapeHtml(p.responsavelCpf) + '</button>'
             : '<div style="font-size:10.5px;color:var(--ink-soft);margin-top:2px;">CPF do responsável não cadastrado</div>';
           respHtml = '<div style="margin-top:6px;padding:6px 8px;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-xs);">' +
             '<div style="font-size:11px;color:var(--primary-deep);font-weight:700;">&#128179; Responsável (Pagador): <span style="color:var(--ink);">' + escapeHtml(p.responsavelPagamento || 'Não informado') + '</span></div>' +
@@ -21818,7 +21972,7 @@ function renderCnpjReceitaSaudeView(snap, hidden){
         } else if(p.patientId){
           respHtml = '<div style="margin-top:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
             '<span style="font-size:10.5px;color:var(--ink-soft);">&#128179; Pagador: próprio paciente</span>' +
-            '<button type="button" class="btn small ghost" style="padding:2px 7px;font-size:10px;" onclick="event.preventDefault(); event.stopPropagation(); openPatientForm(\'' + escapeHtml(p.patientId) + '\')">+ Responsável</button>' +
+            '<button type="button" class="btn small ghost" style="padding:2px 7px;font-size:10px;" onclick="event.preventDefault(); event.stopPropagation(); openPatientForm(\'' + escapeJsAttr(p.patientId)+ '\')">+ Responsável</button>' +
           '</div>';
         }
         var lastPayHtml = p.ultimoRecebimento
@@ -21827,7 +21981,7 @@ function renderCnpjReceitaSaudeView(snap, hidden){
               ? '<div style="font-size:11px;color:var(--ink-soft);margin-top:3px;">&#128197; Último recebimento: data não informada</div>'
               : '<div style="font-size:11px;color:var(--ink-soft);margin-top:3px;">&#128197; Último recebimento: aguardando pagamento</div>');
         return '<label class="cnpj-rs-row' + (p.receitaSaudeLaunched ? ' launched' : '') + '">' +
-          '<input type="checkbox" class="cnpj-chk green" ' + (p.receitaSaudeLaunched ? 'checked' : '') + ' onchange="toggleCnpjReceitaSaude(\'' + encKey + '\')">' +
+          '<input type="checkbox" class="cnpj-chk green" ' + (p.receitaSaudeLaunched ? 'checked' : '') + ' onchange="toggleCnpjReceitaSaude(\'' + escapeJsAttr(encKey)+ '\')">' +
           '<div style="flex:1;min-width:0;">' +
             '<div style="font-weight:700;font-size:13.5px;color:var(--ink);">' + escapeHtml(p.legalName) + '</div>' +
             (p.displayName !== p.legalName ? '<div style="font-size:11px;color:var(--ink-soft);">Conhecido como: ' + escapeHtml(p.displayName) + '</div>' : '') +
@@ -21921,7 +22075,7 @@ function renderCnpjContasSobraView(snap, hidden){
       var toggleFn = isNativeFixed ? ('toggleCnpjFixedExpensePaid(\'' + b.fixedKey + '\')') : ('toggleCnpjOtherExpensePaid(\'' + escapeHtml(b.id) + '\')');
       var valFn = isNativeFixed ? ('updateCnpjFixedExpenseValue(\'' + b.fixedKey + '\', this.value)') : ('updateCnpjOtherExpenseValue(\'' + escapeHtml(b.id) + '\', this.value)');
       var recPill = !isNativeFixed ? ' <span class="badge pendente" style="font-size:9.5px;margin-left:3px;">&#128257; Fixo</span>' : '';
-      var delBtn = !isNativeFixed ? '<button type="button" class="btn small ghost" style="color:var(--danger);padding:6px 8px;height:36px;" onclick="deleteCnpjOtherExpense(\'' + escapeHtml(b.id) + '\')" title="Excluir gasto recorrente">&#128465;&#65039;</button>' : '';
+      var delBtn = !isNativeFixed ? '<button type="button" class="btn small ghost" style="color:var(--danger);padding:6px 8px;height:36px;" onclick="deleteCnpjOtherExpense(\'' + escapeJsAttr(b.id)+ '\')" title="Excluir gasto recorrente">&#128465;&#65039;</button>' : '';
       return '<div class="cnpj-bill-row' + (b.pago ? ' paid' : '') + '">' +
         '<div style="flex:1;min-width:0;">' +
           '<div class="cnpj-bill-name-row">' +
@@ -21951,19 +22105,19 @@ function renderCnpjContasSobraView(snap, hidden){
           '<div style="flex:1;min-width:0;">' +
             '<div class="cnpj-bill-name-row">' +
               '<div style="font-weight:700;font-size:13px;color:var(--ink);word-break:break-word;">' + escapeHtml(b.nome) + '</div>' +
-              '<button type="button" class="cnpj-bill-edit-btn" onclick="editCnpjOtherExpenseName(\'' + escapeHtml(b.id) + '\')" title="Editar nome do gasto" aria-label="Editar nome de ' + escapeHtml(b.nome) + '">&#9998;</button>' +
+              '<button type="button" class="cnpj-bill-edit-btn" onclick="editCnpjOtherExpenseName(\'' + escapeJsAttr(b.id)+ '\')" title="Editar nome do gasto" aria-label="Editar nome de ' + escapeHtml(b.nome) + '">&#9998;</button>' +
             '</div>' +
             '<div style="font-size:11px;color:var(--ink-soft);">' + (b.pago ? ('&#10003; Pago' + (b.pagoEm ? ' em ' + formatDateBR(b.pagoEm) : '')) : 'Pendente') + '</div>' +
             '<label class="cnpj-due-wrap" title="Data de vencimento (opcional)">' +
               '<span>Venc.</span>' +
-              '<input type="date" class="cnpj-due-inp" value="' + escapeHtml(b.vencimento || '') + '" onchange="updateCnpjOtherExpenseDue(\'' + escapeHtml(b.id) + '\', this.value)" aria-label="Data de vencimento de ' + escapeHtml(b.nome) + '">' +
+              '<input type="date" class="cnpj-due-inp" value="' + escapeHtml(b.vencimento || '') + '" onchange="updateCnpjOtherExpenseDue(\'' + escapeJsAttr(b.id)+ '\', this.value)" aria-label="Data de vencimento de ' + escapeHtml(b.nome) + '">' +
             '</label>' +
           '</div>' +
           '<div class="cnpj-bill-controls">' +
-            '<button type="button" class="cnpj-paid-toggle' + (b.pago ? ' paid' : '') + '" aria-pressed="' + (b.pago ? 'true' : 'false') + '" onclick="toggleCnpjOtherExpensePaid(\'' + escapeHtml(b.id) + '\')" title="Alternar status de pagamento">' + (b.pago ? '&#10003; Pago' : '&#9675; Pago') + '</button>' +
+            '<button type="button" class="cnpj-paid-toggle' + (b.pago ? ' paid' : '') + '" aria-pressed="' + (b.pago ? 'true' : 'false') + '" onclick="toggleCnpjOtherExpensePaid(\'' + escapeJsAttr(b.id)+ '\')" title="Alternar status de pagamento">' + (b.pago ? '&#10003; Pago' : '&#9675; Pago') + '</button>' +
             '<span style="font-size:11.5px;color:var(--ink-soft);font-weight:700;">R$</span>' +
-            '<input type="number" step="0.01" min="0" inputmode="decimal" class="cnpj-bill-val-inp" value="' + Number(b.valor).toFixed(2) + '" onchange="updateCnpjOtherExpenseValue(\'' + escapeHtml(b.id) + '\', this.value)" aria-label="Valor de ' + escapeHtml(b.nome) + '">' +
-            '<button type="button" class="btn small ghost" style="color:var(--danger);padding:6px 8px;height:36px;" onclick="deleteCnpjOtherExpense(\'' + escapeHtml(b.id) + '\')" title="Excluir gasto">&#128465;&#65039;</button>' +
+            '<input type="number" step="0.01" min="0" inputmode="decimal" class="cnpj-bill-val-inp" value="' + Number(b.valor).toFixed(2) + '" onchange="updateCnpjOtherExpenseValue(\'' + escapeJsAttr(b.id)+ '\', this.value)" aria-label="Valor de ' + escapeHtml(b.nome) + '">' +
+            '<button type="button" class="btn small ghost" style="color:var(--danger);padding:6px 8px;height:36px;" onclick="deleteCnpjOtherExpense(\'' + escapeJsAttr(b.id)+ '\')" title="Excluir gasto">&#128465;&#65039;</button>' +
           '</div>' +
         '</div>';
       }).join('');
@@ -22002,19 +22156,19 @@ function renderCnpjContasSobraView(snap, hidden){
           '<div style="flex:1;min-width:0;">' +
             '<div class="cnpj-bill-name-row">' +
               '<div style="font-weight:700;font-size:13px;color:var(--ink);word-break:break-word;">' + escapeHtml(inc.nome) + recBadge + '</div>' +
-              '<button type="button" class="cnpj-bill-edit-btn" onclick="editCnpjExtraIncomeName(\'' + escapeHtml(inc.id) + '\')" title="Editar nome do ganho" aria-label="Editar nome de ' + escapeHtml(inc.nome) + '">&#9998;</button>' +
+              '<button type="button" class="cnpj-bill-edit-btn" onclick="editCnpjExtraIncomeName(\'' + escapeJsAttr(inc.id)+ '\')" title="Editar nome do ganho" aria-label="Editar nome de ' + escapeHtml(inc.nome) + '">&#9998;</button>' +
             '</div>' +
             '<div style="font-size:11px;color:' + (inc.recebido ? 'var(--success-ink)' : 'var(--ink-soft)') + ';">' + (inc.recebido ? '&#10003; Recebido (soma no Real e Previsto)' : 'Previsto (soma apenas no Previsto)') + '</div>' +
             '<label class="cnpj-due-wrap" title="Data (opcional)">' +
               '<span>Data</span>' +
-              '<input type="date" class="cnpj-due-inp" value="' + escapeHtml(inc.data || '') + '" onchange="updateCnpjExtraIncomeDate(\'' + escapeHtml(inc.id) + '\', this.value)" aria-label="Data de ' + escapeHtml(inc.nome) + '">' +
+              '<input type="date" class="cnpj-due-inp" value="' + escapeHtml(inc.data || '') + '" onchange="updateCnpjExtraIncomeDate(\'' + escapeJsAttr(inc.id)+ '\', this.value)" aria-label="Data de ' + escapeHtml(inc.nome) + '">' +
             '</label>' +
           '</div>' +
           '<div class="cnpj-bill-controls">' +
-            '<button type="button" class="cnpj-paid-toggle' + (inc.recebido ? ' paid' : '') + '" aria-pressed="' + (inc.recebido ? 'true' : 'false') + '" onclick="toggleCnpjExtraIncomeReceived(\'' + escapeHtml(inc.id) + '\')" title="Alternar recebido/previsto">' + (inc.recebido ? '&#10003; Recebido' : '&#9675; Recebido') + '</button>' +
+            '<button type="button" class="cnpj-paid-toggle' + (inc.recebido ? ' paid' : '') + '" aria-pressed="' + (inc.recebido ? 'true' : 'false') + '" onclick="toggleCnpjExtraIncomeReceived(\'' + escapeJsAttr(inc.id)+ '\')" title="Alternar recebido/previsto">' + (inc.recebido ? '&#10003; Recebido' : '&#9675; Recebido') + '</button>' +
             '<span style="font-size:11.5px;color:var(--success-ink);font-weight:700;">R$</span>' +
-            '<input type="number" step="0.01" min="0" inputmode="decimal" class="cnpj-bill-val-inp" value="' + Number(inc.valor).toFixed(2) + '" onchange="updateCnpjExtraIncomeValue(\'' + escapeHtml(inc.id) + '\', this.value)" aria-label="Valor de ' + escapeHtml(inc.nome) + '">' +
-            '<button type="button" class="btn small ghost" style="color:var(--danger);padding:6px 8px;height:36px;" onclick="deleteCnpjExtraIncome(\'' + escapeHtml(inc.id) + '\')" title="Excluir ganho">&#128465;&#65039;</button>' +
+            '<input type="number" step="0.01" min="0" inputmode="decimal" class="cnpj-bill-val-inp" value="' + Number(inc.valor).toFixed(2) + '" onchange="updateCnpjExtraIncomeValue(\'' + escapeJsAttr(inc.id)+ '\', this.value)" aria-label="Valor de ' + escapeHtml(inc.nome) + '">' +
+            '<button type="button" class="btn small ghost" style="color:var(--danger);padding:6px 8px;height:36px;" onclick="deleteCnpjExtraIncome(\'' + escapeJsAttr(inc.id)+ '\')" title="Excluir ganho">&#128465;&#65039;</button>' +
           '</div>' +
         '</div>';
       }).join('');

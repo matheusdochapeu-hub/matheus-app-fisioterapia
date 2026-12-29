@@ -40,7 +40,7 @@ var PROP_ACCESS_TOKEN = 'ACCESS_TOKEN';
 
 function sanitizeSpreadsheetCell_(val) {
   if (typeof val !== 'string') return val;
-  if (/^[\t\r\n ]*[=@]/.test(val) || /^[\t\r\n ]*[+-][A-Za-z_(]/.test(val)) {
+  if (/^[\t\r\n ]*[=+\-@]/.test(val)) {
     return "'" + val;
   }
   return val;
@@ -48,6 +48,143 @@ function sanitizeSpreadsheetCell_(val) {
 
 function sanitizeRowCells_(arr) {
   return arr.map(function(v) { return sanitizeSpreadsheetCell_(v); });
+}
+
+function getScriptPropOrFallback_(propName, fallbackVal) {
+  try {
+    if (typeof PropertiesService !== 'undefined' && PropertiesService && typeof PropertiesService.getScriptProperties === 'function') {
+      var props = PropertiesService.getScriptProperties();
+      var v = props ? props.getProperty(propName) : '';
+      if (v && String(v).trim()) return String(v).trim();
+    }
+  } catch (e) {}
+  return fallbackVal;
+}
+
+function isValidEmailServer_(email) {
+  var s = String(email || '').trim();
+  if (!s || s.length > 254) return false;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+}
+
+var FORBIDDEN_BODY_KEYS_ = {
+  '__proto__': true,
+  'constructor': true,
+  'prototype': true,
+  'action': true,
+  'token': true,
+  'item': true
+};
+
+function hasDangerousProtoKeys_(obj) {
+  if (!obj || typeof obj !== 'object') return false;
+  return Object.prototype.hasOwnProperty.call(obj, '__proto__') ||
+    Object.prototype.hasOwnProperty.call(obj, 'constructor') ||
+    Object.prototype.hasOwnProperty.call(obj, 'prototype');
+}
+
+function mergeBodyItemSafely_(body) {
+  if (!body || !body.item || typeof body.item !== 'object' || Array.isArray(body.item)) return;
+  var keys = Object.keys(body.item);
+  for (var i = 0; i < keys.length; i++) {
+    var k = keys[i];
+    if (FORBIDDEN_BODY_KEYS_[k] || !Object.prototype.hasOwnProperty.call(body.item, k)) continue;
+    if (body[k] === undefined) {
+      body[k] = body.item[k];
+    }
+  }
+}
+
+var VALID_ATEND_STATUS_ = { 'Pendente': true, 'Pago': true, 'Recebido': true, 'Cancelado': true };
+var VALID_AGEND_STATUS_ = { 'Agendado': true, 'Realizado': true, 'Cancelado': true, 'Ausência': true, 'Férias': true };
+
+function isValidNonNegativeValor_(val, allowEmpty) {
+  if (val === undefined || val === null || val === '') return !!allowEmpty;
+  if (typeof val === 'number') return isFinite(val) && val >= 0;
+  var s = String(val).trim().replace(/[R$\s\u00A0]/g, '');
+  if (!s) return !!allowEmpty;
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return false;
+  if (s.indexOf(',') > -1) s = s.replace(/\./g, '').replace(',', '.');
+  if (!/^-?\d+(?:\.\d+)?$/.test(s)) return false;
+  var n = Number(s);
+  return isFinite(n) && n >= 0;
+}
+
+function validateStringLen_(val, maxLen) {
+  if (val === undefined || val === null) return true;
+  return String(val).length <= maxLen;
+}
+
+var ALLOWED_CONFIG_KEYS_ = {
+  OrganizadorPrincipal: true,
+  GoogleAgendaID: true,
+  EnderecoBase: true,
+  ConsumoCarroKmL: true,
+  ConsumoKmL: true,
+  PrecoGasolina: true,
+  NotificacoesPorEmail: true,
+  NomeProfissional: true,
+  Documento: true,
+  EmailGoogle: true,
+  Telefone: true,
+  CoresPacientes: true,
+  AtalhosEstadoClinico: true,
+  AtalhosCondutas: true,
+  AtalhosObservacoes: true,
+  AssinaturaDigital: true
+};
+
+var TOKEN_MAX_ATTEMPTS = 10;
+var TOKEN_LOCKOUT_SECONDS = 900; // 15 minutos
+var _localTokenFailFallback_ = { count: 0, expires: 0 };
+
+function getTokenMaxAttempts_() {
+  try {
+    if (typeof PropertiesService !== 'undefined' && PropertiesService && typeof PropertiesService.getScriptProperties === 'function') {
+      var props = PropertiesService.getScriptProperties();
+      var raw = props ? props.getProperty('TOKEN_MAX_ATTEMPTS') : '';
+      var n = parseInt(raw || '', 10);
+      if (isFinite(n) && n > 0) return n;
+    }
+  } catch (e) {}
+  return TOKEN_MAX_ATTEMPTS;
+}
+
+function readTokenFailCount_() {
+  var key = 'auth_token_fail_v1';
+  try {
+    if (typeof CacheService !== 'undefined' && CacheService && typeof CacheService.getScriptCache === 'function') {
+      var c = CacheService.getScriptCache();
+      if (c) {
+        var raw = c.get(key);
+        return raw ? (parseInt(raw, 10) || 0) : 0;
+      }
+    }
+  } catch (e) {}
+  if (_localTokenFailFallback_.expires > Date.now()) return _localTokenFailFallback_.count || 0;
+  return 0;
+}
+
+function writeTokenFailCount_(count) {
+  var key = 'auth_token_fail_v1';
+  try {
+    if (typeof CacheService !== 'undefined' && CacheService && typeof CacheService.getScriptCache === 'function') {
+      var c = CacheService.getScriptCache();
+      if (c) {
+        if (count <= 0) c.remove(key);
+        else c.put(key, String(count), TOKEN_LOCKOUT_SECONDS);
+        return;
+      }
+    }
+  } catch (e) {}
+  if (count <= 0) {
+    _localTokenFailFallback_ = { count: 0, expires: 0 };
+  } else {
+    var exp = _localTokenFailFallback_.expires > Date.now()
+      ? _localTokenFailFallback_.expires
+      : (Date.now() + TOKEN_LOCKOUT_SECONDS * 1000);
+    _localTokenFailFallback_ = { count: count, expires: exp };
+  }
 }
 
 function constantTimeEquals_(a, b) {
@@ -74,17 +211,25 @@ function getConfiguredAccessToken_() {
 function isAuthorizedRequest_(providedToken) {
   var expected = getConfiguredAccessToken_();
   // Sem ACCESS_TOKEN configurado a API nunca fica aberta (dados clínicos sensíveis).
-  if (!expected) return { ok: false, tokenConfigured: false };
+  if (!expected) return { ok: false, tokenConfigured: false, rateLimited: false };
+  var maxAttempts = getTokenMaxAttempts_();
+  if (readTokenFailCount_() >= maxAttempts) {
+    try { console.warn('ACCESS_TOKEN rate limit ativo.'); } catch (eRlLog) {}
+    return { ok: false, tokenConfigured: true, rateLimited: true };
+  }
   var provided = String(providedToken || '').trim();
   if (!provided || !constantTimeEquals_(provided, expected)) {
-    return { ok: false, tokenConfigured: true };
+    var fails = readTokenFailCount_() + 1;
+    writeTokenFailCount_(fails);
+    return { ok: false, tokenConfigured: true, rateLimited: fails >= maxAttempts };
   }
-  return { ok: true, tokenConfigured: true };
+  writeTokenFailCount_(0);
+  return { ok: true, tokenConfigured: true, rateLimited: false };
 }
 
 /**
  * Execute 1 vez no editor do Apps Script para ativar a chave privada (ACCESS_TOKEN).
- * Depois, cole o token exibido no Registro de Execução dentro de:
+ * Depois, configure o token gerado em:
  * - App Atendimentos > Configurações > Chave de Acesso Privada
  * - Matrix Finance > Backup & Conexões > Token FisioFlow
  */
@@ -94,7 +239,7 @@ function ativarProtecaoPorToken(tokenPersonalizado) {
     token = 'sc_' + Utilities.getUuid().replace(/-/g, '');
   }
   PropertiesService.getScriptProperties().setProperty(PROP_ACCESS_TOKEN, token);
-  Logger.log('ACCESS_TOKEN ativado com sucesso: ' + token);
+  Logger.log('ACCESS_TOKEN ativado com sucesso.');
   return token;
 }
 
@@ -168,10 +313,13 @@ function getConfigSheet_() {
   }
 
   var nowIso = new Date().toISOString();
+  var cfgOrgEmail = getScriptPropOrFallback_('ORGANIZER_EMAIL', APP_ORGANIZER_EMAIL);
+  var cfgCalId = getScriptPropOrFallback_('CALENDAR_ID', DEFAULT_CALENDAR_ID);
+  var cfgBaseAddr = getScriptPropOrFallback_('BASE_ADDRESS', 'Rua Maracaju, 88 - Vila Tibério, Ribeirão Preto - SP');
   var defaultConfigs = [
-    ['OrganizadorPrincipal', APP_ORGANIZER_EMAIL, 'E-mail da fisioterapeuta proprietária e organizadora do aplicativo', nowIso],
-    ['GoogleAgendaID', DEFAULT_CALENDAR_ID, 'ID da agenda onde os atendimentos são gravados diretamente', nowIso],
-    ['EnderecoBase', 'Rua Maracaju, 88 - Vila Tibério, Ribeirão Preto - SP', 'Endereço base / residencial para rotas e deslocamento', nowIso],
+    ['OrganizadorPrincipal', cfgOrgEmail, 'E-mail da fisioterapeuta proprietária e organizadora do aplicativo', nowIso],
+    ['GoogleAgendaID', cfgCalId, 'ID da agenda onde os atendimentos são gravados diretamente', nowIso],
+    ['EnderecoBase', cfgBaseAddr, 'Endereço base / residencial para rotas e deslocamento', nowIso],
     ['ConsumoCarroKmL', 14, 'Consumo do carro na cidade (km por litro) para cálculo de deslocamento', nowIso],
     ['PrecoGasolina', 6.10, 'Preço de referência do litro de combustível em R$', nowIso],
     ['NotificacoesPorEmail', 'Desativado (gravação direta)', 'Agendamento direto na agenda sem envio de convites ou emails', nowIso]
@@ -453,9 +601,10 @@ function updateFieldById_(sheet, id, colName, value) {
   var headers = data[0];
   var col = headers.indexOf(colName) + 1;
   if (col === 0) return;
+  var safeValue = sanitizeSpreadsheetCell_(value);
   for (var i = 1; i < data.length; i++) {
     if (String(data[i][0]) === String(id)) {
-      sheet.getRange(i + 1, col).setValue(value);
+      sheet.getRange(i + 1, col).setValue(safeValue);
       break;
     }
   }
@@ -471,9 +620,10 @@ function updateRowsByField_(sheet, matchColName, matchVal, targetColName, newVal
   var cTarget = headers.indexOf(targetColName);
   if (cMatch === -1 || cTarget === -1) return;
   var targetStr = String(matchVal).trim();
+  var safeNewVal = sanitizeSpreadsheetCell_(newVal);
   for (var i = 1; i < data.length; i++) {
     if (String(data[i][cMatch] || '').trim() === targetStr) {
-      sheet.getRange(i + 1, cTarget + 1).setValue(newVal);
+      sheet.getRange(i + 1, cTarget + 1).setValue(safeNewVal);
     }
   }
 }
@@ -1203,20 +1353,47 @@ function findSessionEntryId_(sheet, pacienteNome, data, hora) {
   return '';
 }
 
+function buildAllDataPayload_(authCheck) {
+  cleanupUnusedSheets_();
+  var rawPac = sheetToObjects_(getPacSheet_());
+  var cleanPac = rawPac.filter(function(p){
+    return !isInvalidPatientName_(p.Nome) && !isInvalidOptionalName_(p.NomeFantasia);
+  });
+  return {
+    success: true,
+    tokenConfigured: !!(authCheck && authCheck.tokenConfigured),
+    atendimentos: sheetToObjects_(getAtendSheet_()),
+    pacientes: cleanPac,
+    evolucoes: sheetToObjects_(getEvoSheet_()),
+    exercicios: [],
+    rotinas: [],
+    agendamentos: sheetToObjects_(getAgendSheet_()),
+    config: sheetToObjects_(getConfigSheet_()),
+    cnpjTecnico: sheetToObjects_(getCnpjSheet_())
+  };
+}
+
+function buildAuthDeniedPayload_(authCheck) {
+  return {
+    success: false,
+    status: 'error',
+    authRequired: true,
+    rateLimited: !!(authCheck && authCheck.rateLimited),
+    tokenConfigured: !!(authCheck && authCheck.tokenConfigured),
+    error: !authCheck || !authCheck.tokenConfigured
+      ? 'Servidor sem chave privada configurada. Execute ativarProtecaoPorToken() no editor do Apps Script e configure o token no app.'
+      : (authCheck.rateLimited
+          ? 'Muitas tentativas inválidas de token. Aguarde 15 minutos antes de tentar novamente.'
+          : 'Acesso negado: chave de acesso privada (token) inválida ou ausente.')
+  };
+}
+
 function doGet(e) {
   var reqToken = (e && e.parameter && e.parameter.token) || '';
   var authCheck = isAuthorizedRequest_(reqToken);
   var callback = e && e.parameter && e.parameter.callback;
   if (!authCheck.ok) {
-    var deniedJson = JSON.stringify({
-      success: false,
-      status: 'error',
-      authRequired: true,
-      tokenConfigured: authCheck.tokenConfigured,
-      error: authCheck.tokenConfigured
-        ? 'Acesso negado: informe a chave de acesso privada (token) nas Configurações.'
-        : 'Servidor sem chave privada configurada. Execute ativarProtecaoPorToken() no editor do Apps Script e cole o token exibido nas Configurações do app.'
-    });
+    var deniedJson = JSON.stringify(buildAuthDeniedPayload_(authCheck));
     if (callback) {
       var cleanDeniedCb = String(callback).replace(/[^a-zA-Z0-9_$.]/g, "");
       if (cleanDeniedCb) {
@@ -1228,24 +1405,7 @@ function doGet(e) {
       .setMimeType(ContentService.MimeType.JSON);
   }
 
-  cleanupUnusedSheets_();
-  var rawPac = sheetToObjects_(getPacSheet_());
-  var cleanPac = rawPac.filter(function(p){
-    return !isInvalidPatientName_(p.Nome) && !isInvalidOptionalName_(p.NomeFantasia);
-  });
-  var result = {
-    success: true,
-    tokenConfigured: authCheck.tokenConfigured,
-    atendimentos: sheetToObjects_(getAtendSheet_()),
-    pacientes: cleanPac,
-    evolucoes: sheetToObjects_(getEvoSheet_()),
-    exercicios: [],
-    rotinas: [],
-    agendamentos: sheetToObjects_(getAgendSheet_()),
-    config: sheetToObjects_(getConfigSheet_()),
-    cnpjTecnico: sheetToObjects_(getCnpjSheet_()),
-    organizer: APP_ORGANIZER_EMAIL
-  };
+  var result = buildAllDataPayload_(authCheck);
   var json = JSON.stringify(result);
 
   // JSONP: o Matrix (e qualquer app em outro domínio) não consegue ler a resposta por CORS.
@@ -1268,39 +1428,56 @@ function doPost(e) {
   try {
     body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
   } catch (parseErr) {
+    try { console.error('Payload JSON inválido: ' + (parseErr && parseErr.message ? parseErr.message : parseErr)); } catch (eLogParse) {}
     result.success = false;
-    result.error = 'Payload JSON inválido: ' + parseErr.message;
+    result.error = 'Payload JSON inválido.';
     return ContentService.createTextOutput(JSON.stringify(result))
       .setMimeType(ContentService.MimeType.JSON);
   }
 
-  var postAuth = isAuthorizedRequest_(body.token || (e && e.parameter && e.parameter.token) || '');
-  if (!postAuth.ok) {
+  if (!body || typeof body !== 'object' || Array.isArray(body) || hasDangerousProtoKeys_(body) || hasDangerousProtoKeys_(body.item)) {
     result.success = false;
-    result.authRequired = true;
-    result.tokenConfigured = postAuth.tokenConfigured;
-    result.error = postAuth.tokenConfigured
-      ? 'Acesso negado: chave de acesso privada (token) inválida ou ausente.'
-      : 'Servidor sem chave privada configurada. Execute ativarProtecaoPorToken() no editor do Apps Script e cole o token exibido nas Configurações do app.';
+    result.error = 'Payload inválido.';
     return ContentService.createTextOutput(JSON.stringify(result))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  var postAuth = isAuthorizedRequest_(body.token || '');
+  if (!postAuth.ok) {
+    return ContentService.createTextOutput(JSON.stringify(buildAuthDeniedPayload_(postAuth)))
       .setMimeType(ContentService.MimeType.JSON);
   }
 
   result.action = body.action || 'create';
 
-  // Aceita também payloads no formato { action, item: {...} } (campos do item sobem para o nível raiz)
-  if (body.item && typeof body.item === 'object' && !Array.isArray(body.item)) {
-    Object.keys(body.item).forEach(function(k) {
-      if (k !== 'action' && body[k] === undefined) body[k] = body.item[k];
-    });
-  }
+  // Aceita também payloads no formato { action, item: {...} } sem sobrescrever action/token ou chaves __proto__/constructor/prototype
+  mergeBodyItemSafely_(body);
+
   /* ---------- Ações de leitura / cálculo externo (executam sem lock de escrita na planilha) ---------- */
+  if (body.action === 'get_data') {
+    var dataPayload = buildAllDataPayload_(postAuth);
+    dataPayload.action = 'get_data';
+    dataPayload.handled = true;
+    return ContentService.createTextOutput(JSON.stringify(dataPayload))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
   if (body.action === 'calc_routes_batch') {
+    if (Array.isArray(body.pairs) && body.pairs.length > 50) {
+      result.success = false;
+      result.error = 'Limite máximo de 50 trechos por requisição.';
+      return ContentService.createTextOutput(JSON.stringify(result))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
     var pairs = Array.isArray(body.pairs) ? body.pairs : [];
     var routesOut = {};
     for (var rIdx = 0; rIdx < pairs.length; rIdx++) {
       var pair = pairs[rIdx];
       if (!pair || !pair.key || !pair.origin || !pair.destination) continue;
+      if (!validateStringLen_(pair.key, 150) || !validateStringLen_(pair.origin, 300) || !validateStringLen_(pair.destination, 300)) {
+        routesOut[String(pair.key).slice(0, 150)] = { ok: false, error: 'Parâmetros de rota inválidos.' };
+        continue;
+      }
       try {
         var finder = Maps.newDirectionFinder()
           .setLanguage('pt-BR')
@@ -1325,7 +1502,8 @@ function doPost(e) {
           routesOut[pair.key] = { ok: false, error: 'Rota não encontrada' };
         }
       } catch (mapErr) {
-        routesOut[pair.key] = { ok: false, error: mapErr.message || String(mapErr) };
+        try { console.error('Erro Maps calc_routes_batch: ' + (mapErr && mapErr.message ? mapErr.message : mapErr)); } catch (eLogMap) {}
+        routesOut[pair.key] = { ok: false, error: 'Erro ao calcular rota.' };
       }
     }
     result.routes = routesOut;
@@ -1334,19 +1512,14 @@ function doPost(e) {
   }
 
   if (body.action === 'test_calendar') {
+    if (body.calendarId && String(body.calendarId).trim().toLowerCase() !== 'primary' && !isValidEmailServer_(body.calendarId)) {
+      result.success = false;
+      result.error = 'Identificador de agenda inválido.';
+      return ContentService.createTextOutput(JSON.stringify(result))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
     var resolvedTest = resolveUserCalendar_(body.calendarId);
-    var effectiveUserTest = '';
-    try { effectiveUserTest = Session.getEffectiveUser().getEmail(); } catch (eUt) {}
     if (!resolvedTest.cal) {
-      // Mensagem específica: o caso mais comum é a agenda dela não estar compartilhada
-      // com a conta que executa o script (a planilha/script ficam nessa conta).
-      var contaExecutora = effectiveUserTest;
-      if (!contaExecutora) {
-        try {
-          var calPadraoDiag = CalendarApp.getDefaultCalendar();
-          if (calPadraoDiag) contaExecutora = calPadraoDiag.getId();
-        } catch (eCalDiag) {}
-      }
       var conhecidas = [];
       try { conhecidas = CalendarApp.getAllCalendars() || []; } catch (eCals) {}
       var temADela = false;
@@ -1356,34 +1529,26 @@ function doPost(e) {
 
       result.success = false;
       result.mode = resolvedTest.mode;
-      result.effectiveUser = effectiveUserTest;
       result.agendaEsperada = AGENDA_SCARLET_EMAIL;
-      if (!contaExecutora) {
-        result.error = 'O script não tem a permissão de perfil do Google (userinfo.email) e não consegue nem identificar a conta. No editor do Apps Script: Configurações do projeto → "Mostrar appsscript.json" → apague o bloco "oauthScopes" e rode autorizarGoogleAgenda de novo.';
-      } else if (!temADela) {
-        result.error = 'A agenda de ' + AGENDA_SCARLET_EMAIL + ' não está compartilhada com a conta que executa o script (' + contaExecutora + '). ' +
-          'Na conta da Scarlet: Google Agenda → Configurações → Compartilhar com pessoas específicas → adicionar ' + contaExecutora + ' com "Fazer alterações em eventos".';
+      if (!temADela) {
+        result.error = 'A agenda configurada ainda não está compartilhada com a conta executora do script com permissão "Fazer alterações em eventos".';
       } else {
-        result.error = 'A agenda de ' + AGENDA_SCARLET_EMAIL + ' aparece, mas o script não conseguiu permissão de escrita. Rode autorizarGoogleAgenda na conta ' + contaExecutora + ' e publique uma Nova versão.';
+        result.error = 'A agenda aparece, mas o script não conseguiu permissão de escrita. Rode autorizarGoogleAgenda no editor do Apps Script e publique uma Nova versão.';
       }
     } else {
-      var effectiveEmail = '';
-      try { effectiveEmail = Session.getEffectiveUser().getEmail(); } catch (eEff) {}
       result.calendarName = resolvedTest.cal.getName();
       result.mode = resolvedTest.mode;
       result.calendarId = resolvedTest.calendarId;
-      result.organizer = APP_ORGANIZER_EMAIL;
       result.agendaEsperada = AGENDA_SCARLET_EMAIL;
       result.contaOk = String(resolvedTest.calendarId || '').toLowerCase().indexOf(AGENDA_SCARLET_EMAIL) !== -1;
-      result.effectiveUser = effectiveEmail;
       result.sendInvites = false;
 
       if (resolvedTest.mode === 'direct_native') {
-        result.message = 'Conectado nativamente à conta da Scarlet (' + AGENDA_SCARLET_EMAIL + '). Os agendamentos são gravados direto na agenda dela, sem e-mails.';
+        result.message = 'Conectado nativamente à agenda principal (' + (resolvedTest.cal.getName() || resolvedTest.calendarId) + '). Os agendamentos são gravados diretamente, sem e-mails.';
       } else if (resolvedTest.mode === 'direct_shared') {
-        result.message = 'Conectado à agenda da Scarlet (' + AGENDA_SCARLET_EMAIL + ', compartilhada com ' + (effectiveEmail || 'esta conta') + '). Grava direto na agenda dela, sem convites.';
+        result.message = 'Conectado à agenda compartilhada (' + (resolvedTest.cal.getName() || resolvedTest.calendarId) + '). Gravação direta na agenda, sem convites.';
       } else {
-        result.message = 'Conectado a outra agenda (' + (resolvedTest.cal.getName() || effectiveEmail) + '). Publique o app logado em ' + AGENDA_SCARLET_EMAIL + ' para gravar na agenda dela.';
+        result.message = 'Conectado a outra agenda (' + (resolvedTest.cal.getName() || 'Alternativa') + '). Publique o app logado na conta titular para gravar diretamente.';
       }
     }
     return ContentService.createTextOutput(JSON.stringify(result))
@@ -1408,12 +1573,22 @@ function doPost(e) {
       deleteRowById_(getAtendSheet_(), body.id);
 
     } else if (body.action === 'update_status') {
+      if (body.status !== undefined && !VALID_ATEND_STATUS_[String(body.status)]) {
+        result.success = false;
+        result.error = 'Status de atendimento inválido.';
+        return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+      }
       updateRowObjectById_(getAtendSheet_(), body.id, {
         Status: body.status,
         DataPagamento: body.paymentDate || ''
       });
 
     } else if (body.action === 'update_status_batch') {
+      if (body.status !== undefined && !VALID_ATEND_STATUS_[String(body.status)]) {
+        result.success = false;
+        result.error = 'Status de atendimento inválido.';
+        return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+      }
       var batchIds = Array.isArray(body.ids) ? body.ids : [];
       var updatedBatchIds = updateRowsObjectByIds_(getAtendSheet_(), batchIds, {
         Status: body.status,
@@ -1423,6 +1598,21 @@ function doPost(e) {
       result.updatedCount = updatedBatchIds.length;
 
     } else if (body.action === 'update') {
+      if (body.valor !== undefined && !isValidNonNegativeValor_(body.valor, true)) {
+        result.success = false;
+        result.error = 'Valor inválido (deve ser numérico >= 0).';
+        return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+      }
+      if (body.status !== undefined && !VALID_ATEND_STATUS_[String(body.status)]) {
+        result.success = false;
+        result.error = 'Status de atendimento inválido.';
+        return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+      }
+      if (!validateStringLen_(body.nome, 200)) {
+        result.success = false;
+        result.error = 'Nome excede o tamanho máximo permitido.';
+        return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+      }
       var atendFields = {};
       if (body.nome !== undefined) atendFields['Paciente'] = body.nome;
       if (body.data !== undefined) atendFields['Data'] = body.data;
@@ -1437,6 +1627,21 @@ function doPost(e) {
       if (isInvalidPatientName_(body.nome) || isInvalidOptionalName_(body.nomeFantasia)) {
         result.success = false;
         result.error = 'Nome de paciente inválido: não é permitido cadastrar nomes de exercícios ou bloqueios como pacientes.';
+        return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+      }
+      if (!isValidNonNegativeValor_(body.valorPadrao, true) ||
+          !isValidNonNegativeValor_(body.reajusteValor, true) ||
+          !isValidNonNegativeValor_(body.valorAnterior, true)) {
+        result.success = false;
+        result.error = 'Valor inválido (deve ser numérico >= 0).';
+        return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+      }
+      if (!validateStringLen_(body.nome, 200) || !validateStringLen_(body.nomeFantasia, 200) ||
+          !validateStringLen_(body.endereco, 300) || !validateStringLen_(body.telefone, 60) ||
+          !validateStringLen_(body.diagClinico, 8000) || !validateStringLen_(body.diagFuncional, 8000) ||
+          !validateStringLen_(body.objetivos, 8000)) {
+        result.success = false;
+        result.error = 'Campo do paciente excede o limite de tamanho.';
         return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
       }
       var newBdayRes = { birthdayEventId: '' };
@@ -1486,9 +1691,25 @@ function doPost(e) {
       if (newBdayRes.warning) result.calendarWarning = newBdayRes.warning;
 
     } else if (body.action === 'update_patient') {
-      if (body.nome !== undefined && isInvalidPatientName_(body.nome)) {
+      if ((body.nome !== undefined && isInvalidPatientName_(body.nome)) ||
+          (body.nomeFantasia !== undefined && isInvalidOptionalName_(body.nomeFantasia))) {
         result.success = false;
         result.error = 'Nome de paciente inválido.';
+        return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+      }
+      if ((body.valorPadrao !== undefined && !isValidNonNegativeValor_(body.valorPadrao, true)) ||
+          (body.reajusteValor !== undefined && !isValidNonNegativeValor_(body.reajusteValor, true)) ||
+          (body.valorAnterior !== undefined && !isValidNonNegativeValor_(body.valorAnterior, true))) {
+        result.success = false;
+        result.error = 'Valor inválido (deve ser numérico >= 0).';
+        return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+      }
+      if (!validateStringLen_(body.nome, 200) || !validateStringLen_(body.nomeFantasia, 200) ||
+          !validateStringLen_(body.endereco, 300) || !validateStringLen_(body.telefone, 60) ||
+          !validateStringLen_(body.diagClinico, 8000) || !validateStringLen_(body.diagFuncional, 8000) ||
+          !validateStringLen_(body.objetivos, 8000)) {
+        result.success = false;
+        result.error = 'Campo do paciente excede o limite de tamanho.';
         return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
       }
       var pacSheet = getPacSheet_();
@@ -1632,9 +1853,24 @@ function doPost(e) {
         result.error = 'Agendamento inválido: ID e data são obrigatórios.';
         return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
       }
+      if (!isValidNonNegativeValor_(body.valor, true)) {
+        result.success = false;
+        result.error = 'Valor de agendamento inválido.';
+        return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+      }
+      if (body.status !== undefined && body.status !== '' && !VALID_AGEND_STATUS_[String(body.status)]) {
+        result.success = false;
+        result.error = 'Status de agendamento inválido.';
+        return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+      }
+      if (!validateStringLen_(body.pacienteNome, 200) || !validateStringLen_(body.observacao, 4000)) {
+        result.success = false;
+        result.error = 'Campo de agendamento excede o limite de tamanho.';
+        return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+      }
       var calRes = createCalendarEventForSchedule_(body);
       var evId = calRes.eventId || '';
-      getAgendSheet_().appendRow([
+      getAgendSheet_().appendRow(sanitizeRowCells_([
         body.id,
         body.pacienteId || '',
         body.pacienteNome || '',
@@ -1648,12 +1884,26 @@ function doPost(e) {
         body.calendarId || DEFAULT_CALENDAR_ID || 'primary',
         body.atendimentoId || '',
         new Date().toISOString()
-      ]);
+      ]));
       result.calendarEventId = evId;
       if (calRes.warning) result.calendarWarning = calRes.warning;
 
     } else if (body.action === 'create_schedules_batch') {
       var items = Array.isArray(body.items) ? body.items : [];
+      for (var vIdx = 0; vIdx < items.length; vIdx++) {
+        var vIt = items[vIdx];
+        if (!vIt) continue;
+        if (!isValidNonNegativeValor_(vIt.valor, true)) {
+          result.success = false;
+          result.error = 'Valor de agendamento inválido no lote.';
+          return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+        }
+        if (vIt.status !== undefined && vIt.status !== '' && !VALID_AGEND_STATUS_[String(vIt.status)]) {
+          result.success = false;
+          result.error = 'Status de agendamento inválido no lote.';
+          return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+        }
+      }
       var nowBatch = new Date().toISOString();
       var eventIds = {};
       var syncedCount = 0;
@@ -1722,7 +1972,7 @@ function doPost(e) {
 
         eventIds[it.id] = cId;
 
-        return [
+        return sanitizeRowCells_([
           it.id,
           it.pacienteId || '',
           it.pacienteNome || '',
@@ -1736,7 +1986,7 @@ function doPost(e) {
           it.calendarId || DEFAULT_CALENDAR_ID || 'primary',
           it.atendimentoId || '',
           nowBatch
-        ];
+        ]);
       });
 
       if (rowsToAdd.length > 0) {
@@ -1749,6 +1999,16 @@ function doPost(e) {
       if (warnings.length > 0) result.calendarWarning = warnings.join('; ');
 
     } else if (body.action === 'update_schedule') {
+      if (body.valor !== undefined && !isValidNonNegativeValor_(body.valor, true)) {
+        result.success = false;
+        result.error = 'Valor de agendamento inválido.';
+        return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+      }
+      if (body.status !== undefined && body.status !== '' && !VALID_AGEND_STATUS_[String(body.status)]) {
+        result.success = false;
+        result.error = 'Status de agendamento inválido.';
+        return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+      }
       var sAgUpd = getAgendSheet_();
       var fieldsToUpdate = {};
       if (body.pacienteId !== undefined) fieldsToUpdate['PacienteID'] = body.pacienteId;
@@ -1924,6 +2184,21 @@ function doPost(e) {
       result.warning = 'Exercícios e Rotinas foram removidos desta versão.';
 
     } else if (!body.action || body.action === 'create') {
+      if (!isValidNonNegativeValor_(body.valor, true)) {
+        result.success = false;
+        result.error = 'Valor inválido (deve ser numérico >= 0).';
+        return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+      }
+      if (body.status !== undefined && body.status !== '' && !VALID_ATEND_STATUS_[String(body.status)]) {
+        result.success = false;
+        result.error = 'Status de atendimento inválido.';
+        return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+      }
+      if (!validateStringLen_(body.nome, 200)) {
+        result.success = false;
+        result.error = 'Nome excede o tamanho máximo permitido.';
+        return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+      }
       var sAtendCreate = getAtendSheet_();
       var existingById = body.id ? getRowObjectById_(sAtendCreate, body.id) : null;
 
@@ -1970,13 +2245,15 @@ function doPost(e) {
       var cfgNow = new Date().toISOString();
       var savedKeys = [];
       for (var cKey in cfgObj) {
-        if (!cfgObj.hasOwnProperty(cKey) || cKey === 'action' || cKey === 'token') continue;
+        if (!Object.prototype.hasOwnProperty.call(cfgObj, cKey) || !ALLOWED_CONFIG_KEYS_[cKey]) continue;
         var cVal = cfgObj[cKey] !== undefined && cfgObj[cKey] !== null ? String(cfgObj[cKey]) : '';
+        if (cVal.length > 500000) continue;
+        var safeCVal = sanitizeSpreadsheetCell_(cVal);
         if (cfgExisting[cKey]) {
-          cfgSheet.getRange(cfgExisting[cKey], 2).setValue(cVal);
+          cfgSheet.getRange(cfgExisting[cKey], 2).setValue(safeCVal);
           cfgSheet.getRange(cfgExisting[cKey], 4).setValue(cfgNow);
         } else {
-          cfgSheet.appendRow([cKey, cVal, 'Configuração do app', cfgNow]);
+          cfgSheet.appendRow(sanitizeRowCells_([cKey, safeCVal, 'Configuração do app', cfgNow]));
           cfgExisting[cKey] = cfgSheet.getLastRow();
         }
         savedKeys.push(cKey);
@@ -1985,14 +2262,16 @@ function doPost(e) {
 
     } else if (body.action === 'save_cnpj_tecnico') {
       var chave = String(body.chave || '').trim();
-      if (!chave) {
+      if (!chave || !validateStringLen_(chave, 120)) {
         result.success = false;
-        result.error = 'Chave obrigatória para save_cnpj_tecnico.';
+        result.error = 'Chave obrigatória/inválida para save_cnpj_tecnico.';
       } else {
         var cnpjSheet = getCnpjSheet_();
         var cData = cnpjSheet.getDataRange().getValues();
         var valStr = typeof body.valor === 'string' ? body.valor : JSON.stringify(body.valor || {});
         var tsStr = body.atualizadoEm || new Date().toISOString();
+        var safeChave = sanitizeSpreadsheetCell_(chave);
+        var safeValStr = sanitizeSpreadsheetCell_(valStr);
         var foundRow = -1;
         for (var ci = 1; ci < cData.length; ci++) {
           if (String(cData[ci][0]) === chave) {
@@ -2001,9 +2280,9 @@ function doPost(e) {
           }
         }
         if (foundRow > 0) {
-          cnpjSheet.getRange(foundRow, 1, 1, 3).setValues([[chave, valStr, tsStr]]);
+          cnpjSheet.getRange(foundRow, 1, 1, 3).setValues([[safeChave, safeValStr, tsStr]]);
         } else {
-          cnpjSheet.appendRow([chave, valStr, tsStr]);
+          cnpjSheet.appendRow([safeChave, safeValStr, tsStr]);
         }
         result.chave = chave;
       }
@@ -2013,8 +2292,16 @@ function doPost(e) {
 
       // 1. Pacientes
       if (Array.isArray(body.pacientes) && body.pacientes.length > 0) {
-        var pRows = body.pacientes.map(function(p) {
-          return [
+        var pRows = [];
+        for (var piImp = 0; piImp < body.pacientes.length; piImp++) {
+          var p = body.pacientes[piImp];
+          if (!p || hasDangerousProtoKeys_(p)) continue;
+          if (!isValidNonNegativeValor_(p.valorPadrao, true) || !isValidNonNegativeValor_(p.reajusteValor, true) || !isValidNonNegativeValor_(p.valorAnterior, true)) {
+            result.success = false;
+            result.error = 'Valor inválido em paciente importado.';
+            return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+          }
+          pRows.push(sanitizeRowCells_([
             p.id,
             p.nome,
             p.telefone || '',
@@ -2043,26 +2330,42 @@ function doPost(e) {
             p.valorAnteriorAte || '',
             p.responsavelPagamento || '',
             p.responsavelCpf || '',
-            p.birthdayEventId || ''
-          ];
-        });
-        var sP = getPacSheet_();
-        sP.getRange(sP.getLastRow() + 1, 1, pRows.length, PAC_HEADERS.length).setValues(pRows);
+            p.birthdayEventId || '',
+            p.cor || ''
+          ]));
+        }
+        if (pRows.length > 0) {
+          var sP = getPacSheet_();
+          sP.getRange(sP.getLastRow() + 1, 1, pRows.length, PAC_HEADERS.length).setValues(pRows);
+        }
       }
 
       // 2. Atendimentos
       if (Array.isArray(body.atendimentos) && body.atendimentos.length > 0) {
-        var aRows = body.atendimentos.map(function(a) {
-          return [a.id, a.nome, a.data, a.hora || '', a.valor, a.status || 'Pendente', a.paymentDate || '', a.lat || '', a.lng || '', a.criadoEm || nowIso];
-        });
-        var sA = getAtendSheet_();
-        sA.getRange(sA.getLastRow() + 1, 1, aRows.length, ATEND_HEADERS.length).setValues(aRows);
+        var aRows = [];
+        for (var aiImp = 0; aiImp < body.atendimentos.length; aiImp++) {
+          var a = body.atendimentos[aiImp];
+          if (!a || hasDangerousProtoKeys_(a)) continue;
+          if (!isValidNonNegativeValor_(a.valor, true) || (a.status !== undefined && a.status !== '' && !VALID_ATEND_STATUS_[String(a.status)])) {
+            result.success = false;
+            result.error = 'Atendimento inválido no bulk_import.';
+            return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+          }
+          aRows.push(sanitizeRowCells_([a.id, a.nome, a.data, a.hora || '', a.valor, a.status || 'Pendente', a.paymentDate || '', a.lat || '', a.lng || '', a.criadoEm || nowIso]));
+        }
+        if (aRows.length > 0) {
+          var sA = getAtendSheet_();
+          sA.getRange(sA.getLastRow() + 1, 1, aRows.length, ATEND_HEADERS.length).setValues(aRows);
+        }
       }
 
       // 3. Evoluções
       if (Array.isArray(body.evolucoes) && body.evolucoes.length > 0) {
-        var evoRows = body.evolucoes.map(function(ev) {
-          return [
+        var evoRows = [];
+        for (var eiImp = 0; eiImp < body.evolucoes.length; eiImp++) {
+          var ev = body.evolucoes[eiImp];
+          if (!ev || hasDangerousProtoKeys_(ev)) continue;
+          evoRows.push(sanitizeRowCells_([
             ev.id,
             ev.pacienteId || '',
             ev.pacienteNome || '',
@@ -2075,16 +2378,26 @@ function doPost(e) {
             ev.criadoEm || nowIso,
             ev.spo2 || '',
             ev.observacoes || ''
-          ];
-        });
-        var sEvoSheet = getEvoSheet_();
-        sEvoSheet.getRange(sEvoSheet.getLastRow() + 1, 1, evoRows.length, EVO_HEADERS.length).setValues(evoRows);
+          ]));
+        }
+        if (evoRows.length > 0) {
+          var sEvoSheet = getEvoSheet_();
+          sEvoSheet.getRange(sEvoSheet.getLastRow() + 1, 1, evoRows.length, EVO_HEADERS.length).setValues(evoRows);
+        }
       }
 
       // 4. Agendamentos
       if (Array.isArray(body.agendamentos) && body.agendamentos.length > 0) {
-        var agRows = body.agendamentos.map(function(ag) {
-          return [
+        var agRows = [];
+        for (var agiImp = 0; agiImp < body.agendamentos.length; agiImp++) {
+          var ag = body.agendamentos[agiImp];
+          if (!ag || hasDangerousProtoKeys_(ag)) continue;
+          if (!isValidNonNegativeValor_(ag.valor, true) || (ag.status !== undefined && ag.status !== '' && !VALID_AGEND_STATUS_[String(ag.status)])) {
+            result.success = false;
+            result.error = 'Agendamento inválido no bulk_import.';
+            return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+          }
+          agRows.push(sanitizeRowCells_([
             ag.id,
             ag.pacienteId || '',
             ag.pacienteNome || '',
@@ -2098,10 +2411,12 @@ function doPost(e) {
             ag.calendarId || DEFAULT_CALENDAR_ID || 'primary',
             ag.atendimentoId || '',
             ag.criadoEm || nowIso
-          ];
-        });
-        var sAgSheet = getAgendSheet_();
-        sAgSheet.getRange(sAgSheet.getLastRow() + 1, 1, agRows.length, AGEND_HEADERS.length).setValues(agRows);
+          ]));
+        }
+        if (agRows.length > 0) {
+          var sAgSheet = getAgendSheet_();
+          sAgSheet.getRange(sAgSheet.getLastRow() + 1, 1, agRows.length, AGEND_HEADERS.length).setValues(agRows);
+        }
       }
 
       result.importedCounts = {

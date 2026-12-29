@@ -167,10 +167,12 @@ describe('Cores personalizadas por paciente em todas as abas e calendários', ()
     assert.ok(avHtml.includes('#9333EA'));
     assert.ok(avHtml.includes('rgba(147,51,234,0.16)'));
 
-    // 1. Aba Pacientes
+    // 1. Aba Pacientes (sem barra lateral colorida; cor no avatar e no indicador)
     ctx.renderPatientsTab();
-    assert.ok(elements.patientsContainer.innerHTML.includes('border-left:4px solid #9333EA'));
-    assert.ok(elements.patientsContainer.innerHTML.includes('border-left:4px solid #2563EB'));
+    assert.ok(elements.patientsContainer.innerHTML.includes('#9333EA'));
+    assert.ok(elements.patientsContainer.innerHTML.includes('#2563EB'));
+    assert.ok(!elements.patientsContainer.innerHTML.includes('border-left:4px solid #9333EA'));
+    assert.ok(!elements.patientsContainer.innerHTML.includes('border-left:4px solid #2563EB'));
     assert.ok(elements.patientsContainer.innerHTML.includes('Paleta de cores'));
 
     // 2. Aba Agenda — Mensal, Semanal e Diário
@@ -181,27 +183,34 @@ describe('Cores personalizadas por paciente em todas as abas e calendários', ()
 
     ctx.agendaSelectedDay = '2026-12-10';
     ctx.setAgendaViewMode('week');
-    assert.ok(elements.agendaCalendarGrid.innerHTML.includes('border-left:3.5px solid #9333EA'));
-    assert.ok(elements.agendaCalendarGrid.innerHTML.includes('border-left:3.5px solid #2563EB'));
+    assert.ok(elements.agendaCalendarGrid.innerHTML.includes('#9333EA'));
+    assert.ok(elements.agendaCalendarGrid.innerHTML.includes('#2563EB'));
+    assert.ok(!elements.agendaCalendarGrid.innerHTML.includes('border-left:3.5px solid #9333EA'));
+    assert.ok(!elements.agendaCalendarGrid.innerHTML.includes('border-left:3.5px solid #2563EB'));
 
     ctx.agendaAnchorDate = '2026-12-10';
     ctx.setAgendaViewMode('day');
     assert.ok(elements.agendaCalendarGrid.innerHTML.includes('cal-pat-dot'));
-    assert.ok(elements.agendaDayList.innerHTML.includes('border-left:4px solid #9333EA'));
-    assert.ok(elements.agendaDayList.innerHTML.includes('border-left:4px solid #2563EB'));
+    assert.ok(elements.agendaDayList.innerHTML.includes('#9333EA'));
+    assert.ok(elements.agendaDayList.innerHTML.includes('#2563EB'));
+    assert.ok(!elements.agendaDayList.innerHTML.includes('border-left:4px solid #9333EA'));
+    assert.ok(!elements.agendaDayList.innerHTML.includes('border-left:4px solid #2563EB'));
 
     // 3. Aba Evoluções
     ctx.renderEvolutionsTab();
-    assert.ok(elements.evosFeedContainer.innerHTML.includes('border-left:4px solid #9333EA'));
+    assert.ok(elements.evosFeedContainer.innerHTML.includes('#9333EA'));
+    assert.ok(!elements.evosFeedContainer.innerHTML.includes('border-left:4px solid #9333EA'));
     assert.ok(elements.evosFeedContainer.innerHTML.includes('patient-color-dot'));
 
     // 4. Aba Finanças + Calendário Financeiro
     ctx.renderList();
-    assert.ok(elements.entryList.innerHTML.includes('border-left:4px solid #9333EA'));
+    assert.ok(elements.entryList.innerHTML.includes('#9333EA'));
+    assert.ok(!elements.entryList.innerHTML.includes('border-left:4px solid #9333EA'));
     ctx.renderWorkCalendar();
     assert.ok(elements.calGrid.innerHTML.includes('cal-pat-dot'));
     assert.ok(elements.calGrid.innerHTML.includes('#9333EA'));
-    assert.ok(elements.calDayDetails.innerHTML.includes('border-left:3.5px solid #9333EA'));
+    assert.ok(elements.calDayDetails.innerHTML.includes('#9333EA'));
+    assert.ok(!elements.calDayDetails.innerHTML.includes('border-left:3.5px solid #9333EA'));
 
     // 5. Modal Paleta de cores e ficha cadastral oferecem 24 cores pré-definidas sem seletor RGB numérico
     assert.equal(ctx.PATIENT_COLOR_PALETTE.length, 24);

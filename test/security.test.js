@@ -44,7 +44,7 @@ test('validação de anexo rejeita SVG/HTML e aceita PDF/PNG', () => {
   assert.equal(safe(htmlPuro), false);
 });
 
-test('Scarlet HTML & index.html: CSP completa, referrer, frame-busting, POST get_data, bloqueio SVG assinatura, jsPDF 4.2.1 + SRI e cache v128', () => {
+test('Scarlet HTML & index.html: CSP completa, referrer, frame-busting, POST get_data, bloqueio SVG assinatura, jsPDF 4.2.1 + SRI e cache v129', () => {
   const indexHtml = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf-8');
   const swJs = fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf-8');
 
@@ -59,8 +59,8 @@ test('Scarlet HTML & index.html: CSP completa, referrer, frame-busting, POST get
   assert.ok(html.includes('https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js'));
   assert.ok(html.includes('integrity="sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3"'));
   assert.ok(html.includes('crossorigin="anonymous"'));
-  assert.ok(swJs.includes("CACHE_VERSION = 'atend-v128'"));
-  assert.ok(html.includes('sw.js?v=atend-v128'));
+  assert.ok(swJs.includes("CACHE_VERSION = 'atend-v129'"));
+  assert.ok(html.includes('sw.js?v=atend-v129'));
   assert.ok(html.includes('isSafeSignatureDataUrl_'));
   assert.ok(html.includes("escapeHtml(prevSigUrl)"));
   assert.ok(html.includes('escapeHtml(dataUrl)'));
